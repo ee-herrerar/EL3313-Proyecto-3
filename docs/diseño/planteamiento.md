@@ -1066,9 +1066,10 @@ Sin parámetros documentados.
 
 ##### 4. Criterios de diseño
 
-<img width="280" height="355" alt="Diagrama de tercer nivel de display_7seg" src="https://github.com/user-attachments/assets/1835fe41-f20a-4573-a807-bc4b85c5be0d" />
+<img width="559" height="677" alt="Captura de pantalla 2026-12-08 173056" src="https://github.com/user-attachments/assets/f8daf9de-3886-4137-9fab-7890f6225a20" />
 
-*Diagrama de tercer nivel.*
+
+*Diagrama de cuarto nivel.*
 
 - **Objetivo:** mostrar en los 4 displays de la Basys3 el contador acumulado de partidas ganadas por cada jugador (2 dígitos por jugador, 00–99), multiplexando en el tiempo. Los dos dígitos de la izquierda son del Jugador 1 y los dos de la derecha del Jugador 2.
 - **Funcionamiento:** un contador de refresco genera un pulso de habilitación periódico que avanza un contador módulo 4; este selecciona, mediante un mux 4:1, cuál de los 4 dígitos BCD mostrar y activa la línea de ánodo correspondiente. El decodificador BCD→7 segmentos traduce el dígito activo al patrón de segmentos.
@@ -1094,7 +1095,11 @@ Interfaz estándar; el código de fase (`game_state`) se escribe en `wdata_i`. L
 
 ##### 4. Criterios de diseño
 
-<img width="928" height="313" alt="Diagrama modular del LED de estado" src="https://github.com/user-attachments/assets/5661608b-f8eb-46cb-b229-93f1d2c96543" />
+<img width="1471" height="452" alt="Captura de pantalla 2026-12-08 172739" src="https://github.com/user-attachments/assets/ecdc1523-c95a-463a-9044-9a91cd1422ba" />
+
+*Diagrama de cuarto nivel.*
+
+
 
 - **Objetivo:** indicar con un LED distinto y mutuamente excluyente la fase de la partida: colocación de barcos, batalla o resultado final.
 - **Funcionamiento:** tres comparadores combinacionales evalúan en paralelo si `game_state` coincide con cada uno de los 3 códigos válidos; cada resultado enciende un bit distinto de `led`.
@@ -1128,7 +1133,9 @@ Sin parámetros documentados. Cada evento carga un semiperiodo y una duración p
 
 ##### 4. Criterios de diseño
 
-<img width="206" height="332" alt="Diagrama modular del buzzer" src="https://github.com/user-attachments/assets/ae6e7e5a-80b1-4e76-bacc-f09d598040b1" />
+<img width="504" height="712" alt="Captura de pantalla 2026-12-08 173148" src="https://github.com/user-attachments/assets/bebb4b68-ad30-4d7d-917f-15c926c17772" />
+*Diagrama cuarto nivel*
+
 
 - **Objetivo:** generar 5 tonos distintos y perceptibles para los eventos del juego (impacto, fallo, barco hundido, colocación inválida, victoria), disparados por el CPU con una única escritura `sw`.
 - **Funcionamiento:** el decodificador convierte `wdata_i[2:0]` en uno de 5 pulsos de 1 ciclo (`write_enable_i` dura exactamente 1 ciclo por `sw`). Cada pulso carga en `buzzer_driver` el semiperiodo y la duración del evento; un contador de duración cuenta hacia atrás hasta apagar el tono y un contador de ciclos alterna la salida cada vez que alcanza el semiperiodo, generando la onda cuadrada.
