@@ -20,6 +20,187 @@ El objetivo principal del proyecto es integrar, en una sola plataforma digital, 
 
 La solución se apoya en la arquitectura de un SoC con buses de programa y de datos separados. La ROM contiene el firmware con la máquina de estados del juego, mientras que la RAM y los periféricos se acceden mediante memoria mapeada.
 
+### 1.1 Marco teórico
+
+#### 1.1.1 Arquitectura RISC-V (rv32i)
+Descripción breve + tabla de formatos de instrucción.
+> **Relación con el proyecto:** ...
+
+#### 1.1.2 Datapath de uniciclo y unidad de control
+##### Procesador de uniciclo
+En un procesador de ciclo único cada instrucción se ejecuta completa en un ciclo de reloj: se obtiene la instrucción, se decodifica, se leen los registros, se opera en la ALU, se accede a memoria si corresponde y se escribe el resultado []. Sus ventajas son la simplicidad y el CPI (ciclos por instrucción) igual a 1. Su desventaja es que el periodo de reloj lo fija la instrucción más lenta (típicamente lw), de modo que la frecuencia máxima es baja.
+
+Los componentes principales son:
+
+###### ALU
+La unidad aritmética lógica (ALU) es la encargada de realizar operaciones aritméticas, lógicas y de desplazamiento sobre los datos. Esta recibe dos operandos y una señal de control que indica la operación que debe realizar. A partir de estos genera un resultado que puede ser utilizado por otras unidades del procesador. Además, la ALU puede generar señales de condición, como cero o menor que, las cuales permiten evaluar comparaciones entre operandos y determinar si se cumplen ciertas condiciones para realizar saltos en el programa.
+
+<p align="center">
+  <b>Figura 1. Diagrama de unidad aritmética lógica</b>
+</p>
+
+###### Banco de registros
+El banco de registros es una unidad de almacenamiento interna del procesador, compuesta por un conjunto de registros de tamaño fijo que permiten guardar temporalmente datos y direcciones durante la ejecución de instrucciones. Estos permiten acceder a la información de manera rápida, evitando tener que recurrir constantemente a la memoria principal. Existen diferentes tipos de registros según su función, como registros temporales, registros de guardado, punteros y registros de valor constante. El banco de registros permite realizar operaciones de lectura y escritura, donde se selecciona el registro mediante su dirección. Generalmente, dispone de varios puertos de lectura y uno o más puertos de escritura, permitiendo acceder a distintos datos simultáneamente. En cada operación de escritura se almacena un nuevo valor en el registro seleccionado, siempre que la señal de control correspondiente lo permita. Por otro lado, las operaciones de lectura permiten obtener el contenido de los registros seleccionados para utilizarlo en otras unidades del procesador. En algunas arquitecturas, como RISC-V, existe un registro constante cuyo valor siempre es cero y sobre el cual se ignoran las operaciones de escritura.
+
+<p align="center">
+  <b>Figura 2. Diagrama de banco de registros</b>
+</p>
+
+###### Generador de inmediatos
+El generador de inmediatos es una unidad encargada de extraer y extender los valores inmediatos contenidos en las instrucciones. Estos valores representan datos constantes o desplazamientos que pueden utilizarse directamente durante la ejecución de una instrucción, sin necesidad de obtenerlos de un registro. Dependiendo del tipo de instrucción, los bits que contienen el valor inmediato pueden encontrarse distribuidos en diferentes posiciones. Por esta razón, el generador se encarga de reorganizarlos y extenderlos al tamaño de palabra del procesador, conservando su signo cuando corresponde.
+
+###### Comparador de branch
+El comparador de branch es una unidad encargada de evaluar las condiciones de las instrucciones de salto condicional. Para ello, compara dos valores y determina si se cumple una condición específica, como igualdad, desigualdad o una relación de orden entre ambos. El resultado de esta comparación permite determinar si se debe modificar el flujo normal de ejecución del programa o continuar con la siguiente instrucción en secuencia.
+
+###### Contador de programa
+El contador de programa (PC) es un registro encargado de almacenar la dirección de memoria de la siguiente instrucción que debe ejecutarse. Este permite mantener el seguimiento del flujo de instrucciones durante la ejecución de un programa. Normalmente, su valor se incrementa después de ejecutar una instrucción para avanzar a la siguiente posición de memoria. Sin embargo, cuando se presentan instrucciones de salto o bifurcación, el contador puede recibir una nueva dirección, modificando así el orden normal de ejecución. El contador de programa se actualiza de manera sincronizada con la señal de reloj, almacenando la nueva dirección en cada flanco activo.
+
+<p align="center">   <b>Figura 3. Diagrama del contador de programa</b> </p>
+
+###### Unidad de control
+La unidad de control es la encargada de coordinar el funcionamiento de los diferentes componentes del procesador. Esta interpreta la instrucción actual y, a partir de ella, genera las señales de control necesarias para determinar las operaciones que debe realizar cada unidad. Entre sus funciones se encuentra controlar la lectura y escritura del banco de registros, seleccionar las operaciones de la ALU, gestionar el acceso a memoria y determinar el flujo de ejecución de las instrucciones. De esta manera, permite que los diferentes componentes trabajen de forma coordinada durante el procesamiento de las instrucciones.
+
+#### 1.1.3 Entrada/salida mapeada en memoria
+
+##### Entrada/salida mapeada en memoria (MMIO)
+Un procesador accede a los datos mediante direcciones de un espacio de
+direcciones. En la E/S mapeada en memoria, los registros de los periféricos
+se asignan a direcciones de ese mismo espacio, de modo que el procesador los
+lee y escribe con las mismas instrucciones de carga y almacenamiento [X].
+La alternativa es la E/S aislada, que usa un espacio de direcciones e
+instrucciones propias, como `in` y `out` en x86 [X]. RISC-V no define
+instrucciones de E/S separadas, por lo que MMIO es el enfoque habitual [Y].
+
+##### Decodificación de direcciones
+El decodificador de direcciones examina los bits más significativos de la
+dirección generada por el procesador y activa la señal de selección del
+bloque correspondiente (memoria o periférico). Además, selecciona qué dato
+de lectura regresa al procesador [X].
+
+##### Registros de periféricos
+Los periféricos exponen registros que suelen clasificarse como de control
+(escritos por el procesador), de estado (reflejan el hardware) y de datos.
+Cuando no se usan interrupciones, el procesador consulta periódicamente el
+registro de estado, técnica llamada sondeo (*polling*) [X].
+
+### 1.1.4 Generación de video VGA
+ 
+#### 1.1.5 Rebote de pulsadores y debouncing
+##### Rebote de contactos
+Los contactos de un pulsador mecánico no pasan de abierto a cerrado con una
+única transición limpia: al juntarse rebotan y generan una serie de cambios
+de estado antes de estabilizarse, tanto al presionar como al soltar [3]. Un
+rebote típico dura entre 5 y 20 ms, y la lógica digital lo interpreta como
+varios flancos, por lo que una sola pulsación puede registrarse varias
+veces [4].
+
+##### Sincronización de la entrada
+Un pulsador es una señal asíncrona respecto al reloj del sistema. Si cambia
+justo cuando un flip-flop la muestrea, este puede entrar en
+metaestabilidad. Para evitarlo, la entrada se pasa por dos flip-flops en
+serie, de modo que el segundo recibe un valor ya estabilizado [4].
+
+##### Debouncer por contador
+Se compara la entrada sincronizada con la salida actual. Mientras difieren,
+un contador cuenta ciclos de reloj; si la entrada vuelve a su valor
+anterior, el contador se reinicia. La salida cambia solo cuando la entrada
+se mantiene estable durante todo el tiempo de debounce [4]. El valor máximo
+del contador es `f_clk × t_debounce`, y el tiempo debe ser mayor que el
+rebote del interruptor sin volver lenta la respuesta [3], [4].
+
+##### Detección de flanco
+Tras el debouncer suele agregarse un detector de flanco, que convierte cada
+pulsación en un único pulso de un ciclo [4].
+
+### 1.1.6 Comunicación serial UART
+##### Concepto general
+UART (*Universal Asynchronous Receiver/Transmitter*) es un protocolo de
+comunicación de hardware entre dispositivos que transmite los datos en
+serie, bit por bit, sobre una sola línea por sentido. Una comunicación en
+ambos sentidos usa dos líneas, transmisión (Tx) y recepción (Rx), que se
+cruzan entre los dos dispositivos [1]. Es asíncrona porque no existe una
+señal de reloj compartida: el transmisor genera los bits con su propio
+reloj y el receptor los muestrea con el suyo [1]. En cada extremo, la UART
+convierte los datos paralelos del bus del dispositivo a serie para
+transmitir, y de serie a paralelo al recibir [1].
+
+##### Velocidad de transmisión
+Como no hay reloj común, ambos dispositivos deben configurarse con la misma
+velocidad de transmisión (*baud rate*), que determina la cantidad máxima
+de bits por segundo transferidos [1]. Si las velocidades difieren, la
+temporización de los bits se desajusta y se producen errores de datos. El
+artículo indica que la diferencia tolerable es de hasta aproximadamente
+10 % [1].
+
+##### Estructura de la trama
+Los datos se envían en paquetes compuestos por un bit de inicio, la trama
+de datos, un bit de paridad opcional y uno o más bits de parada [1]
+(Figura 1).
+
+- **Bit de inicio:** en reposo la línea permanece en nivel alto. Para
+  iniciar la transferencia, el transmisor la lleva a nivel bajo durante un
+  periodo de bit; el receptor detecta esa transición y comienza a leer los
+  bits de datos a la velocidad configurada [1].
+- **Datos:** contienen la información transferida. Según el artículo, su
+  longitud va de 5 a 8 bits si se usa paridad, y puede llegar a 9 sin ella;
+  normalmente se envía primero el bit menos significativo [1].
+- **Paridad:** permite al receptor detectar si algún bit cambió durante la
+  transmisión (por interferencia, velocidades desajustadas o distancia).
+  El receptor cuenta los bits en 1 de la trama y verifica que el total sea
+  par (paridad par) o impar (paridad impar) según el bit recibido [1].
+- **Bit(s) de parada:** el transmisor devuelve la línea a nivel alto
+  durante uno o dos periodos de bit para indicar el fin del paquete [1].
+
+![Figura 1. Estructura de una trama UART](../img/uart_trama.png)
+
+##### Secuencia de transmisión
+El proceso completo es: (1) la UART transmisora recibe el dato en paralelo
+desde el bus; (2) agrega los bits de inicio, paridad y parada; (3) envía el
+paquete en serie, y la UART receptora muestrea la línea a la velocidad
+configurada; (4) el receptor descarta los bits de inicio, paridad y parada;
+(5) convierte los datos a paralelo y los entrega a su bus [1].
+
+##### Protocolo de trama de aplicación
+La UART solo transporta bytes, por lo que sobre ella se puede definir un
+protocolo de trama propio. El artículo propone una estructura con
+encabezado (identifica al dispositivo con el que se comunica), comando,
+longitud de los datos, datos (carga útil), terminador y un código de
+verificación CRC para detectar cambios accidentales [1]. El receptor debe
+interpretar lo recibido según el protocolo definido, y ambos extremos deben
+usar una configuración idéntica [1].
+
+#### 1.1.7 Reglas del juego Batalla Naval
+
+##### Descripción general
+Batalla Naval (*Battleship*) es un juego por turnos para dos jugadores. Cada
+jugador posee un tablero cuadriculado donde coloca en secreto su flota de
+barcos, y un segundo espacio donde registra los disparos que realiza sobre
+el tablero del oponente [2].
+
+##### Colocación de barcos
+Cada jugador ubica sus barcos ocupando casillas contiguas en orientación
+horizontal o vertical. Los barcos no pueden traslaparse ni salirse del
+tablero, y su posición permanece oculta para el oponente [2].
+
+##### Mecánica de disparo
+Por turnos, cada jugador elige una casilla del tablero rival y la declara.
+El oponente informa si el disparo fue un impacto (hay un barco en esa
+casilla) o un fallo (agua). Un barco se considera hundido cuando todas sus
+casillas han sido impactadas [2].
+
+##### Condición de victoria
+La partida termina cuando un jugador hunde todos los barcos del oponente,
+siendo este el ganador [2].
+
+#### 1.1.8 Biblioteca pySerial
+pySerial es una biblioteca de Python para el acceso a puertos serie. El
+puerto se abre creando un objeto `Serial` con el nombre del puerto y,
+opcionalmente, parámetros como la velocidad en baudios, la paridad y el
+tiempo de espera (*timeout*) [5]. La escritura se realiza con `write()` y
+la lectura con `read()` o `readline()`; en este último caso se recomienda
+definir un *timeout*, pues de lo contrario puede bloquearse indefinidamente
+si no llega un salto de línea [5].
+
 ## 2. Arquitectura general del sistema
 
 El diseño está centrado en el top-level `soc_top`, que integra:
@@ -186,3 +367,19 @@ Las figuras muestran las señales y etapas indicadas en cada análisis; algunas 
 | `vga_top_dut_tb` | Escritura de tiles y verificaciones de sincronismo, cinco colores y blanking. | `VGA_TOP_DUT: 7 checks passed` |
 
 La correspondencia de las señales capturadas con los valores esperados respalda el funcionamiento de las etapas mostradas. La confirmación de que una ejecución completa fue exitosa es el mensaje de aprobación correspondiente, no únicamente la figura de tiempos.
+
+## Bibliografía
+[1] E. Peña y M. G. Legaspi, "UART: A Hardware Communication Protocol Understanding Universal Asynchronous Receiver/Transmitter," *Analog Dialogue*, vol. 54, dic. 2020. [En línea]. Disponible en:
+https://www.analog.com/en/resources/analog-dialogue/articles/uart-a-hardware-communication-protocol.html
+
+[2] Hasbro, Battleship, [Online]. Available: https://www.hasbro.com/common/documents/dad261471c4311ddbd0b0800200c9a66/DC43DE785056900B109B0A81EE470A9E.pdf. [Accessed: Dec. 7, 2026].
+
+[3] ONPOW, "Push Button Switch Debouncing for PLC and Microcontroller
+Inputs," 29 sep. 2026. [En línea]. Disponible en:
+https://onpowbutton.com/news/push-button-switch-debouncing/
+
+[4] ChipVerify, "Verilog Debounce Circuit." [En línea]. Disponible en:
+https://chipverify.com/verilog/verilog-debounce-circuit
+
+[5] pySerial, "Short introduction," *pySerial Documentation*. [En línea].
+Disponible en: https://pyserial.readthedocs.io/en/latest/shortintro.html
