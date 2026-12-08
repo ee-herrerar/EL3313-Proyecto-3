@@ -48,27 +48,8 @@ Lograr el funcionamiento correcto de un videojuego que requiere, además de la c
 
 ---
 
-## 3. Referencias
+## 4. Diagramas
 
-[1] RISC-V International. *The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture*.
-
-[2] S. Harris y D. Harris. *Digital Design and Computer Architecture: RISC-V Edition*. Morgan Kaufmann, 2022. ISBN: 978-0-12-820064-3.
-
-[3] VESA. *Estándar de temporización VGA 640×480 @ 60 Hz*.
-
-[4] Documentación de pySerial: https://pyserial.readthedocs.io/
-
-[5] Documentación del periférico UART desarrollado en el Proyecto 2 del curso EL3313.
-
-[6] J. González-Gómez y R. Coto Calderón. *Proyecto 3 — Batalla Naval: juego de dos jugadores sobre un microprocesador RISC-V con periférico VGA*. EL3313 Taller de Diseño Digital, Tecnológico de Costa Rica, II Semestre 2026.
-
----
-
-## 4. Desarrollo
-
-### 4.1 Arquitectura general del sistema
-
-#### 4.1.1 Diagramas por nivel
 
 El diseño sigue un enfoque *top-down*: el primer nivel muestra el sistema completo, el segundo nivel separa procesador, memorias e interconexión y periféricos, y el tercer nivel detalla cada bloque.
 
@@ -76,23 +57,166 @@ El diseño sigue un enfoque *top-down*: el primer nivel muestra el sistema compl
 
 ![Diagrama de primer nivel](./Imagenes/EL3313-P3-Diagramas-PrimerNivel.svg)
 
+**Objetivo**: Implementar un sistema computacional embebido (basado en un procesador RISC-V) que ejecute la lógica completa del juego de Batalla Naval, interactuando con dos usuarios: uno local (FPGA) y uno remoto (PC).
+
+
+**Entradas**: 
+-CLK (100 MHz, reloj base del sistema). 
+-RST (Reset general).
+-Botones (Navegación y acciones del Jugador 1).
+-Datos UART (Comandos del Jugador 2 desde la PC).
+
+
+**Salidas**:
+
+-VGA (Señales de video para el monitor del Jugador 1).
+
+-Displays 7-Seg y LEDs (Indicadores de estado y puntaje).
+
+-Buzzer (Señal sonora).
+
+-Datos UART (Respuestas y estado del juego hacia la PC del Jugador 2).
+
+
+**Explicación general**: El sistema recibe comandos de ambos jugadores (local por botones, remoto por UART), procesa las reglas del juego en un microprocesador RISC-V y actualiza el estado del tablero en VGA y en la aplicación de PC. La plataforma central es la encargada de arbitrar los turnos y validar los disparos, garantizando la privacidad de los tableros.
+
+---
+
 **Segundo nivel**
 
 ![Diagrama de segundo nivel](./Imagenes/EL3313-P3-Diagramas-SegundoNivel.svg)
+
+Computador (Jugador 2)
+
+**Objetivo**: Servir como terminal remota de entrada/salida para el Jugador 2.
+
+**Entradas**: Comandos de teclado del usuario en la PC.
+
+**Salidas**: Tramas UART con coordenadas de disparo o colocación.
+
+**Explicación general**: Aplicación en Python (u otro) que no tiene lógica de juego; solo dibuja el tablero en pantalla y envía/recibe datos por el puerto serial.
+
+VGA (Jugador 1)
+
+**Objetivo**: Desplegar el tablero propio, el tablero rival y la información de estado (HUD) al Jugador 1.
+
+**Entradas**: Datos de la memoria de video (desde la FPGA).
+
+**Salidas**: Señales analógicas/digitales de video (RGB, HSync, VSync).
+
+**Explicación general**: Monitor donde el Jugador 1 visualiza sus barcos y el resultado de sus disparos.
+
+Periféricos de Interfaz Local (Botones, 7-Segmentos, LED, Buzzer)
+
+**Objetivo**: Capturar las acciones del Jugador 1 y proveer retroalimentación física.
+
+**Entradas**: Pulsaciones de botones (Navegación, OK, Reset).
+
+**Salidas**: Sonido, luces y números en los displays.
+
+**Explicación general**: Constituyen la interfaz física del jugador local, permitiendo la interacción sin depender de la PC.
+
+Control Digital (El Microprocesador y su plataforma)
+
+**Objetivo**: Ejecutar el código del juego y coordinar todos los periféricos.
+
+**Entrada**s: 
+-Datos de botones.
+-datos UART.
+-interrupciones.
+
+**Salidas**: 
+-Escrituras a memoria de video.
+-activación de buzzer/LEDs.
+-transmisión UART.
+
+**Explicación general**: Es el núcleo del sistema. Aquí reside el software (ensamblador) que contiene las reglas de Batalla Naval.
+
+----
 
 **Tercer nivel**
 
 ![Diagrama de tercer nivel](./Imagenes/EL3313-P3-Diagramas-TercerNivel.svg)
 
-**Diagrama top-down**
+A continuacion se detalla la arquitectura interna del "Control Digital". Se observa un procesador RISC-V interconectado mediante un bus de datos, direcciones y control a diversos periféricos mapeados en memoria.
 
-<img width="591" height="349" alt="Diagrama top-down del sistema" src="https://github.com/user-attachments/assets/b2739a1d-7ed1-4c0c-aa9d-6d20fffd0d34" />
+--Bloque: Procesador RV32-I CPU
+
+**Objetivo**: Ejecutar el conjunto de instrucciones (ISA) RISC-V.
+
+**Entradas**: CLK, Reset, Instrucción (ROM), Datos (RAM/Periféricos).
+
+**Salidas**: Direcciones de programa y datos, señales de control de escritura/lectura.
+
+**Explicación general**: Es el cerebro del sistema. Actúa como maestro en el bus de comunicaciones; solicita instrucciones a la ROM y lee/escribe datos en la RAM o en los periféricos.
+
+--Bloque: ROM (Memoria de Programa)
+
+**Objetivo**: Almacenar de forma permanente el código ensamblador del juego.
+
+**Entrada**: Dirección de Programa (enviada por la CPU).
+
+**Salidas**: Instrucción (de 32 bits, enviada a la CPU).
+
+**Explicación general**: Memoria de solo lectura que contiene las instrucciones que el procesador ejecuta ciclo a ciclo.
+
+Bloque: RAM (Memoria de Datos)
+
+**Objetivo**: Almacenar variables del juego (estado de los tableros, turnos, puntajes).
+
+**Entradas**: Dirección, Dato de escritura, write_enable.
+
+**Salidas**: Dato de lectura.
+
+**Explicación general**: Memoria volátil de lectura/escritura donde el software guarda el estado dinámico de la partida.
+
+--Bloque: Deco Instrucciones (Decodificador)
+
+**Objetivo**: Traducir la instrucción binaria a señales de control.
+
+**Entradas**: Instrucción.
+
+**Salidas**: Señales de control internas de la CPU, selección del MUX de lectura.
+
+**Explicación general**: Lógica combinacional que interpreta qué operación debe realizar el procesador y qué periférico/memoria debe leer.
+
+--Bloque: MUX Lectura (Multiplexor de Datos)
+
+**Objetivo**: Seleccionar qué dato ingresa a la CPU cuando se realiza una lectura.
+
+**Entradas**: Datos de RAM, datos de periféricos (7-Seg, Buzzer, VGA, LED, UART).
+
+**Salidas**: Dato unificado hacia la CPU.
+
+**Explicación general**: Dado que todos los periféricos comparten el bus de datos, este multiplexor decide cuál responde según la dirección solicitada por la CPU.
+
+--Bloques: Periféricos Mapeados en Memoria (UART, 7 Seg, Buzzer, VGA, LED)
+
+**Objetivo**: Proveer I/O al procesador como si fueran posiciones de memoria.
+
+**Entradas**: Direcciones, Datos y write_enable provenientes de la CPU.
+
+**Salidas**: Señales físicas hacia el exterior (video, sonido, luces, comunicación serial).
+
+**Explicación general**: 
+
+--UART: Traduce bytes al protocolo serial para la PC.
+
+--VGA: Recibe escrituras de "tiles" para dibujar el tablero.
+
+--7 Seg, LED y Buzzer: Actúan como registros de salida que reflejan el valor escrito por el programa.
+
+-Explicación del sistema completo (Nivel 3):
+El flujo de ejecución inicia en la ROM, desde donde la CPU RV32-I extrae las instrucciones. La CPU utiliza el Deco Instrucciones para saber si debe hacer un cálculo, un salto o un acceso a memoria. Cuando accede a memoria, usa el bus de direcciones para seleccionar la RAM (variables del juego) o los Periféricos (como escribir el color de una casilla en la VGA o enviar datos por UART). El MUX de Lectura permite que los periféricos devuelvan datos (como el estado de los botones o datos de la PC) al CPU. El software en ensamblador toma todas las decisiones (validar disparos, cambiar turnos, verificar victoria) basándose en estos accesos.
+
+
+---
 
 **Jerarquía de módulos**
 
 ![Jerarquía de módulos](https://github.com/ee-herrerar/EL3313-Proyecto-3/blob/1184339ff9c93fc59122d0748abf84779cb6c830/docs/dise%C3%B1o/Imagenes/batalla_naval_diseno_general.svg)
 
-#### 4.1.2 Organización de buses
+## Organización de buses
 
 La arquitectura se organiza alrededor de dos buses de propósito distinto:
 
@@ -136,7 +260,7 @@ flowchart LR
 
 Bajo este esquema, todo el comportamiento específico del juego reside exclusivamente en el programa ensamblador. El hardware es agnóstico a la aplicación: el mismo conjunto de bloques serviría para ejecutar cualquier otro programa rv32i que use los mismos periféricos.
 
-#### 4.1.3 Jerarquía de módulos
+### 4.1.3 Jerarquía de módulos
 
 El top `soc_top` instancia el CPU, la ROM, `soc_data_ram`, los periféricos mapeados y el generador PLL del reloj VGA. La ROM permanece conectada directamente a `ProgAddress_o`/`ProgInstr_i`; las lecturas y escrituras de datos pasan por la lógica de interconexión. Las escrituras se habilitan solo en el destino decodificado y las lecturas regresan por el mux de lectura.
 
@@ -1290,3 +1414,18 @@ stateDiagram-v2
 | LED de estado | Código de fase | `0x0001_0138` | W |
 | Buzzer | Código de evento (`[2:0]`, 1–5) | `0x0001_0140` | W (eco en R) |
 | VGA | Mapa de tiles (una palabra por casilla) | `0x0001_1000`–`0x0001_17FF` | W |
+
+## Referencias
+
+[1] RISC-V International. *The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture*.
+
+[2] S. Harris y D. Harris. *Digital Design and Computer Architecture: RISC-V Edition*. Morgan Kaufmann, 2022. ISBN: 978-0-12-820064-3.
+
+[3] VESA. *Estándar de temporización VGA 640×480 @ 60 Hz*.
+
+[4] Documentación de pySerial: https://pyserial.readthedocs.io/
+
+[5] Documentación del periférico UART desarrollado en el Proyecto 2 del curso EL3313.
+
+[6] J. González-Gómez y R. Coto Calderón. *Proyecto 3 — Batalla Naval: juego de dos jugadores sobre un microprocesador RISC-V con periférico VGA*. EL3313 Taller de Diseño Digital, Tecnológico de Costa Rica, II Semestre 2026.
+
