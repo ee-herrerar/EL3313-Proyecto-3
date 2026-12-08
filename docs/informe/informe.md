@@ -55,7 +55,9 @@ Tabla 2. Formatos de instrucción.
 | U | Inmediato superior | `lui` |
 | J | Salto incondicional | `jal` |
 
-<img src="../simulaciones_vivado/formatos_rv32i.png" width="600">
+<p align="center">
+  <img src="simulaciones_vivado/formatos_rv32i.png" width="600">
+</p>
 
 ##### Tipos de instrucciones
 - **Computacionales:** operan entre registros (formato R) o entre un registro y un inmediato de 12 bits (formato I), con operaciones aritméticas, lógicas, de comparación y de desplazamiento. `LUI` carga un inmediato de 20 bits en los bits altos de un registro y se usa para construir constantes de 32 bits [1].
