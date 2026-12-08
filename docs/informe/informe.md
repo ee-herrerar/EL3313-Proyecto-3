@@ -21,14 +21,51 @@ El objetivo principal del proyecto es integrar, en una sola plataforma digital, 
 La solución se apoya en la arquitectura de un SoC con buses de programa y de datos separados. La ROM contiene el firmware con la máquina de estados del juego, mientras que la RAM y los periféricos se acceden mediante memoria mapeada.
 
 ### 1.1 Marco teórico
+#### 1.1.1 Arquitectura RISC-V y el conjunto base RV32I
 
-#### 1.1.1 Arquitectura RISC-V (rv32i)
-Descripción breve + tabla de formatos de instrucción.
-> **Relación con el proyecto:** ...
+RV32I es el conjunto base de instrucciones enteras de 32 bits de RISC-V.
+Fue diseñado para ser suficiente como destino de un compilador y, a la
+vez, para reducir el hardware requerido en una implementación mínima; consta
+de 40 instrucciones únicas [7].
+
+##### Modelo de programación
+RV32I dispone de 32 registros de 32 bits (`x0`–`x31`) y un contador de
+programa (`pc`) que contiene la dirección de la instrucción actual. El
+registro `x0` está cableado a cero [7]. El conjunto base no define un
+puntero de pila ni un registro de retorno dedicados: cualquier registro
+puede usarse con ese fin, pero la convención de llamado estándar usa `x1`
+para la dirección de retorno y `x2` como puntero de pila [7].
+
+##### Formatos de instrucción
+Todas las instrucciones miden 32 bits y se agrupan en cuatro formatos
+básicos (R, I, S, U), con dos variantes según el manejo del inmediato
+(B y J) [7]. Los registros fuente (`rs1`, `rs2`) y destino (`rd`) ocupan la
+misma posición en todos los formatos para simplificar la decodificación. Los
+inmediatos se extienden en signo, y el bit de signo está siempre en el bit
+31 de la instrucción para acelerar esa extensión [7].
+
+##### Tipos de instrucciones
+- **Computacionales:** operan entre registros (formato R) o entre un
+  registro y un inmediato de 12 bits (formato I), con operaciones
+  aritméticas, lógicas, de comparación y de desplazamiento. `LUI` carga un
+  inmediato de 20 bits en los bits altos de un registro y se usa para
+  construir constantes de 32 bits [7].
+- **Carga y almacenamiento:** RV32I es una arquitectura *load-store*: solo
+  las instrucciones de carga y almacenamiento acceden a memoria, y las
+  aritméticas operan únicamente sobre registros. El espacio de direcciones
+  es de 32 bits y se direcciona por byte [7].
+- **Transferencia de control:** saltos incondicionales (`JAL`, `JALR`), que
+  guardan `pc+4` en el registro destino, y saltos condicionales (`BEQ`,
+  `BNE`, `BLT`, `BGE` y sus versiones sin signo), que comparan dos
+  registros directamente, sin usar códigos de condición [7].
+##### Formatos de instrucción
+(párrafo existente...) Los seis formatos se muestran en la Figura 1.
+
+![Figura 1. Formatos de instrucción de RV32I](../img/formatos_rv32i.png)
 
 #### 1.1.2 Datapath de uniciclo y unidad de control
 ##### Procesador de uniciclo
-En un procesador de ciclo único cada instrucción se ejecuta completa en un ciclo de reloj: se obtiene la instrucción, se decodifica, se leen los registros, se opera en la ALU, se accede a memoria si corresponde y se escribe el resultado []. Sus ventajas son la simplicidad y el CPI (ciclos por instrucción) igual a 1. Su desventaja es que el periodo de reloj lo fija la instrucción más lenta (típicamente lw), de modo que la frecuencia máxima es baja.
+En un procesador de ciclo único cada instrucción se ejecuta completa en un ciclo de reloj: se obtiene la instrucción, se decodifica, se leen los registros, se opera en la ALU, se accede a memoria si corresponde y se escribe el resultado [8]. Sus ventajas son la simplicidad y el CPI (ciclos por instrucción) igual a 1. Su desventaja es que el periodo de reloj lo fija la instrucción más lenta (típicamente lw), de modo que la frecuencia máxima es baja.
 
 Los componentes principales son:
 
@@ -84,7 +121,37 @@ Cuando no se usan interrupciones, el procesador consulta periódicamente el
 registro de estado, técnica llamada sondeo (*polling*) [X].
 
 ### 1.1.4 Generación de video VGA
- 
+#### 1.1.7 Generación de video VGA
+
+VGA (*Video Graphics Array*) es un estándar de video para monitores. Un
+controlador VGA define la resolución mediante las señales de sincronismo
+horizontal (`hsync`) y vertical (`vsync`), que gobiernan el barrido de la
+pantalla, y debe entregar los datos de video en el instante preciso en que
+el haz recorre cada píxel, accediendo a la memoria de video a medida que
+avanza el barrido [6]. El reloj de píxel define el tiempo disponible para
+mostrar cada píxel [6]. Un controlador VGA es un diseño sencillo que
+requiere básicamente dos contadores y varios comparadores [6].
+
+Para 640×480 a 60 Hz, la especificación indica un reloj de píxel de
+25.175 MHz, aunque suele aceptarse 25 MHz como aproximación [6]. Con
+25 MHz, el refresco resulta de aproximadamente 59.5 Hz (25 MHz / (800 × 525)).
+La Tabla 1 resume los tiempos de la especificación.
+
+Tabla 1. Tiempos y píxeles de VGA 640×480@60 Hz.
+
+| Description | Time | Pixels |
+| :--- | :--- | :--- |
+| Visible area (Horizontal) | 25.422 μs | 640 |
+| Horizontal Sync Time | 3.813 μs | 96 |
+| Horizontal Back Porch | 1.907 μs | 48 |
+| Horizontal Front Porch | 0.636 μs | 16 |
+| Whole Horizontal Line | 31.777 μs | 800 |
+| Visible area (Vertical) | 15.253 ms | 480 Lines |
+| Vertical Sync Time | 0.064 ms | 2 Lines |
+| Vertical Back Porch | 1.048 ms | 33 Lines |
+| Vertical Front Porch | 0.318 ms | 10 Lines |
+| Whole Frame | 16.683 ms | 525 Lines |
+
 #### 1.1.5 Rebote de pulsadores y debouncing
 ##### Rebote de contactos
 Los contactos de un pulsador mecánico no pasan de abierto a cerrado con una
@@ -383,3 +450,9 @@ https://chipverify.com/verilog/verilog-debounce-circuit
 
 [5] pySerial, "Short introduction," *pySerial Documentation*. [En línea].
 Disponible en: https://pyserial.readthedocs.io/en/latest/shortintro.html
+
+[6] Digilent, "VGA Display Controller." [En línea]. Disponible en:
+https://digilent.com/reference/learn/programmable-logic/tutorials/vga-display-congroller/start
+
+[7] RISC-V International, "RV32I Base Integer Instruction Set, Version 2.1,"*The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture*, v20260120. [En línea]. Disponible en:
+https://docs.riscv.org/reference/isa/v20260120/unpriv/rv32.html
