@@ -55,7 +55,7 @@ Tabla 2. Formatos de instrucción.
 | U | Inmediato superior | `lui` |
 | J | Salto incondicional | `jal` |
 
-![Figura 1. Formatos de instrucción de RV32I](../img/formatos_rv32i.png)
+<img src="../simulaciones_vivado/formatos_rv32i.png" width="600">
 
 ##### Tipos de instrucciones
 - **Computacionales:** operan entre registros (formato R) o entre un registro y un inmediato de 12 bits (formato I), con operaciones aritméticas, lógicas, de comparación y de desplazamiento. `LUI` carga un inmediato de 20 bits en los bits altos de un registro y se usa para construir constantes de 32 bits [1].
@@ -123,7 +123,7 @@ Tabla 4. Mapa de memoria del sistema.
 | Memoria de video VGA | `0x00011000`–`0x000117FF` |
 
 ##### Registros de periféricos
-Los periféricos exponen registros que suelen clasificarse como de control (escritos por el procesador), de estado (reflejan el hardware) y de datos. Cuando no se usan interrupciones, el procesador consulta periódicamente el registro de estado, técnica llamada sondeo (*polling*) [2]. Como buena práctica, se debe documentar para cada registro el significado de sus bits, los permisos de lectura y escritura y su valor de reinicio.
+Los periféricos exponen registros que suelen clasificarse como de control (escritos por el procesador), de estado (reflejan el hardware) y de datos. Cuando no se usan interrupciones, el procesador consulta periódicamente el registro de estado, técnica llamada sondeo (*polling*) [2]. 
 
 #### 1.1.4 Generación de video VGA
 
@@ -165,7 +165,7 @@ Los contactos de un pulsador mecánico no pasan de abierto a cerrado con una ún
 Un pulsador es una señal asíncrona respecto al reloj del sistema. Si cambia justo cuando un flip-flop la muestrea, este puede entrar en metaestabilidad. Para reducir ese riesgo, la entrada se pasa por dos flip-flops en serie, de modo que el segundo recibe un valor que ya tuvo tiempo de estabilizarse [6].
 
 ##### Debouncer por contador
-Se compara la entrada sincronizada con la salida actual. Mientras difieren, un contador cuenta ciclos de reloj; si la entrada vuelve a su valor anterior, el contador se reinicia. La salida cambia solo cuando la entrada se mantiene estable durante todo el tiempo de debounce [6]. El valor máximo del contador es `f_clk × t_debounce`, y el tiempo debe ser mayor que el rebote del interruptor sin volver lenta la respuesta [5], [6]. Por ejemplo, con un reloj de 100 MHz y 10 ms se requieren 1 000 000 de ciclos (un contador de 20 bits).
+Se compara la entrada sincronizada con la salida actual. Mientras difieren, un contador cuenta ciclos de reloj; si la entrada vuelve a su valor anterior, el contador se reinicia. La salida cambia solo cuando la entrada se mantiene estable durante todo el tiempo de debounce [6]. El valor máximo del contador es `f_clk × t_debounce`, y el tiempo debe ser mayor que el rebote del interruptor sin volver lenta la respuesta [5], [6].
 
 ##### Detección de flanco
 Tras el debouncer suele agregarse un detector de flanco, que convierte cada pulsación en un único pulso de un ciclo [6]. Si el procesador lee el nivel por sondeo, el programa debe detectar el cambio para no repetir la acción mientras el botón siga presionado.
@@ -176,7 +176,7 @@ Tras el debouncer suele agregarse un detector de flanco, que convierte cada puls
 UART (*Universal Asynchronous Receiver/Transmitter*) es un protocolo de comunicación de hardware entre dispositivos que transmite los datos en serie, bit por bit, sobre una sola línea por sentido. Una comunicación en ambos sentidos usa dos líneas, transmisión (Tx) y recepción (Rx), que se cruzan entre los dos dispositivos [7]. Es asíncrona porque no existe una señal de reloj compartida: el transmisor genera los bits con su propio reloj y el receptor los muestrea con el suyo [7]. En cada extremo, la UART convierte los datos paralelos del bus del dispositivo a serie para transmitir, y de serie a paralelo al recibir [7].
 
 ##### Velocidad de transmisión
-Como no hay reloj común, ambos dispositivos deben configurarse con la misma velocidad de transmisión (*baud rate*), que determina la cantidad máxima de bits por segundo transferidos [7]. Si las velocidades difieren, la temporización de los bits se desajusta y se producen errores de datos. La fuente indica una diferencia tolerable de hasta aproximadamente 10 % [7], aunque en la práctica conviene mantenerla en pocos puntos porcentuales. El proyecto opera a 115200 baudios; con el formato común 8N1 cada byte ocupa 10 bits (≈ 86.8 μs).
+Como no hay reloj común, ambos dispositivos deben configurarse con la misma velocidad de transmisión (*baud rate*), que determina la cantidad máxima de bits por segundo transferidos [7]. Si las velocidades difieren, la temporización de los bits se desajusta y se producen errores de datos. Según [7] hay una diferencia tolerable de hasta aproximadamente 10 %, aunque se debe mantener al mínimo posible. El proyecto opera a 115200 baudios.
 
 ##### Estructura de la trama
 Los datos se envían en paquetes compuestos por un bit de inicio, la trama de datos, un bit de paridad opcional y uno o más bits de parada [7].
@@ -210,7 +210,7 @@ La partida termina cuando un jugador hunde todos los barcos del oponente, siendo
 Se usan tableros de 8×8 y una flota de tres barcos de 4, 3 y 2 casillas. Un disparo sobre una casilla ya atacada se ignora sin consumir turno, y tras cada disparo válido el turno pasa al otro jugador. Toda la lógica del juego se ejecuta en el procesador RISC-V; la PC funciona solo como terminal de entrada y salida.
 
 #### 1.1.9 Biblioteca pySerial
-pySerial es una biblioteca de Python para el acceso a puertos serie. El puerto se abre creando un objeto `Serial` con el nombre del puerto y, opcionalmente, parámetros como la velocidad en baudios, la paridad y el tiempo de espera (*timeout*) [9]. La escritura se realiza con `write()` y la lectura con `read()` o `readline()`; en este último caso se recomienda definir un *timeout*, pues de lo contrario puede bloquearse indefinidamente si no llega un salto de línea [9]. En un protocolo binario, una sola llamada a `read()` puede devolver una trama incompleta, por lo que la aplicación debe acumular los bytes hasta completar el mensaje.
+pySerial es una biblioteca de Python para el acceso a puertos serie. El puerto se abre creando un objeto `Serial` con el nombre del puerto y, opcionalmente, parámetros como la velocidad en baudios, la paridad y el tiempo de espera (*timeout*) [9]. La escritura se realiza con `write()` y la lectura con `read()` o `readline()`; en este último caso se recomienda definir un *timeout*, pues de lo contrario puede bloquearse indefinidamente si no llega un salto de línea [9]. 
 
 ## 2. Arquitectura general del sistema
 
