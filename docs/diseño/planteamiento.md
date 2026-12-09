@@ -70,27 +70,291 @@ Lograr el funcionamiento correcto de un videojuego que requiere, además de la c
 
 #### 4.1.1 Diagramas por nivel
 
-El diseño sigue un enfoque *top-down*: el primer nivel muestra el sistema completo, el segundo nivel separa procesador, memorias e interconexión y periféricos, y el tercer nivel detalla cada bloque.
+El diseño sigue un enfoque _top-down_: el primer nivel presenta el sistema completo, el segundo nivel separa sus bloques funcionales principales y el tercer nivel describe las conexiones internas y los módulos digitales utilizados.
 
 **Primer nivel**
 
 ![Diagrama de primer nivel](./Imagenes/EL3313-P3-Diagramas-PrimerNivel.svg)
 
+##### Objetivo del bloque general
+
+Implementar la Batalla Naval sobre una FPGA, integrando la interacción local del Jugador 1, la comunicación remota del Jugador 2, el procesador RISC-V y las diferentes señales de salida del sistema.
+
+##### Entradas
+
+| Entrada | Origen | Función |
+|---|---|---|
+| Botones y switches | Jugador 1 | Selección, movimiento, confirmación y rotación. |
+| UART RX | Aplicación de PC / Jugador 2 | Comandos de colocación y disparo. |
+| CLK | Oscilador de la Basys 3 | Reloj principal de 100 MHz del sistema. |
+| Reset | BTN C o señal de reinicio | Regresa el juego a la fase de colocación. |
+
+##### Salidas
+
+| Salida | Destino | Función |
+|---|---|---|
+| VGA | Monitor del Jugador 1 | Muestra tableros, cursor, turno y estado de la partida. |
+| UART TX | Aplicación de PC | Notifica colocaciones, disparos y fin de partida. |
+| Display de 7 segmentos | Basys 3 | Presenta el contador de victorias. |
+| LED | Basys 3 | Indica la fase actual del juego. |
+| Buzzer | Basys 3 | Emite tonos asociados a eventos del juego. |
+
+##### Explicación general
+
+El bloque de primer nivel representa la solución completa como una FPGA única. Recibe instrucciones del Jugador 2 mediante UART y acciones físicas del Jugador 1 mediante botones y switches. Internamente ejecuta la lógica del juego y genera las interfaces visuales, acústicas y seriales. Los detalles internos del procesador, memorias y periféricos no aparecen en este nivel.
+
 **Segundo nivel**
 
 ![Diagrama de segundo nivel](./Imagenes/EL3313-P3-Diagramas-SegundoNivel.svg)
+
+El segundo nivel descompone la FPGA en los bloques generales necesarios para implementar el sistema.
+
+##### Procesador RISC-V
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Ejecutar el programa de juego, procesar instrucciones y controlar los periféricos. |
+| Entradas | Instrucción proveniente de la ROM y datos obtenidos de RAM o periféricos. |
+| Salidas | Dirección de instrucción, dirección de datos y señales de escritura/control. |
+| Explicación general | Contiene el núcleo de 32 bits y representa el componente que toma las decisiones del juego, incluyendo turnos, colocación de barcos y disparos. |
+
+##### Memorias
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Separar el almacenamiento del programa y de los datos. |
+| Entradas | Direcciones y datos generados por el CPU o por periféricos. |
+| Salidas | Instrucciones de la ROM y datos de la RAM. |
+| Explicación general | La ROM almacena el firmware ensamblador; la RAM conserva los tableros, variables de control y estados de los barcos. |
+
+##### UART
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Comunicar la FPGA con la aplicación del Jugador 2. |
+| Entradas | Tramas recibidas por `RX` y datos escritos por el CPU. |
+| Salidas | Tramas transmitidas por `TX` y datos disponibles para lectura. |
+| Explicación general | Permite recibir colocaciones y disparos, además de enviar eventos y resultados al programa de PC. |
+
+##### VGA
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Mostrar el estado del juego en el monitor. |
+| Entradas | Reloj de píxel y datos escritos a la memoria de video por el CPU. |
+| Salidas | Sincronismos `HSYNC`, `VSYNC` y canales RGB. |
+| Explicación general | Convierte la memoria de tiles en una imagen VGA de 640 × 480 píxeles. |
+
+##### Periféricos de salida
+
+| Bloque | Objetivo | Entradas | Salidas |
+|---|---|---|---|
+| LED | Indicar la fase de la partida. | Código de fase escrito por el CPU. | Bits de LED activados por fase. |
+| Display 7 seg | Mostrar victorias acumuladas. | Datos BCD escritos por el CPU. | Ánodos y segmentos físicos. |
+| Buzzer | Notificar eventos sonoros. | Código de evento escrito por el CPU. | Señal PWM del buzzer. |
+
+##### Explicación general del segundo nivel
+
+Los bloques de este nivel se concentran alrededor del procesador RISC-V. La ROM entrega instrucciones al CPU, mientras que la RAM y los periféricos participan en el bus de datos mapeado en memoria. VGA se muestra como periférico visual, y UART como el enlace con el Jugador 2. `CLK` y `Reset` sincronizan y reinician el comportamiento de los diferentes bloques.
 
 **Tercer nivel**
 
 ![Diagrama de tercer nivel](./Imagenes/EL3313-P3-Diagramas-TercerNivel.svg)
 
-**Diagrama top-down**
+Este nivel presenta los bloques funcionales digitales, sus conexiones y las líneas de datos o control que intervienen en la solución.
 
-<img width="591" height="349" alt="Diagrama top-down del sistema" src="https://github.com/user-attachments/assets/b2739a1d-7ed1-4c0c-aa9d-6d20fffd0d34" />
+##### CPU, datapath y unidad de control
 
-**Jerarquía de módulos**
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Ejecutar instrucciones RV32I y generar las señales de control del sistema. |
+| Entradas | Instrucción de la ROM, datos de memoria/periféricos, reloj y reset. |
+| Salidas | Dirección de programa, dirección de datos, dato de escritura y habilitación de escritura. |
+| Explicación general | El datapath contiene PC, banco de registros, inmediato, ALU y multiplexores. La unidad de control decodifica `opcode`, `funct3` y `funct7` para seleccionar cada operación. |
 
-![Jerarquía de módulos](https://github.com/ee-herrerar/EL3313-Proyecto-3/blob/1184339ff9c93fc59122d0748abf84779cb6c830/docs/dise%C3%B1o/Imagenes/batalla_naval_diseno_general.svg)
+##### ROM y RAM
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Almacenar y proporcionar instrucciones y datos. |
+| Entradas | Direcciones, datos de escritura y habilitación de escritura de datos en RAM. |
+| Salidas | Instrucción desde ROM y dato leído desde RAM. |
+| Explicación general | La ROM utiliza un puerto dedicado al programa. La RAM utiliza el bus de datos y almacena tableros y variables mediante direcciones mapeadas. |
+
+##### UART
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Implementar transmisión y recepción serial. |
+| Entradas | Registro TX escrito por el CPU y señal serial `RX`. |
+| Salidas | Registro RX, banderas de estado y señal serial `TX`. |
+| Explicación general | Está formada por el generador de baudios, receptor, transmisor y registros de interfaz conectados al bus del CPU. |
+
+##### VGA detallado
+
+| Subbloque | Objetivo | Entradas | Salidas |
+|---|---|---|---|
+| `tile_map_ram` | Mantener el mapa de tiles. | Reloj CPU/VGA, dirección y dato de escritura. | Código de tile leído por el renderer. |
+| `vga_sync` | Generar recorridos de píxel y sincronismos. | Reloj de píxel de 25 MHz y reset. | Contadores horizontal/vertical y pulsos HSYNC/VSYNC. |
+| `tile_renderer` | Determinar el contenido visual de cada píxel. | Posición del píxel, datos de video y señal `video_on`. | Dirección de tile y datos RGB. |
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo general | Mostrar la cuadrícula y el HUD del juego. |
+| Entradas principales | Dirección y dato escritos por el CPU desde el mapa mapeado en memoria. |
+| Salidas principales | `HSYNC`, `VSYNC`, `VGA_R`, `VGA_G` y `VGA_B`. |
+| Explicación general | La memoria de tiles usa dos relojes: el CPU escribe el mapa y el dominio VGA lo lee para generar los píxeles. La separación evita que el renderer acceda directamente al bus del CPU. |
+
+##### GPIO de botones
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Entregar al CPU el estado estable de las entradas físicas. |
+| Entradas | Botones y switches asíncronos al reloj del sistema. |
+| Salidas | Registro de 32 bits con siete bits de estado más ceros extendidos. |
+| Explicación general | Cada entrada pasa por sincronización de dos etapas y antirrebote. La subrutina de lectura obtiene el resultado mediante un acceso `lw`. |
+
+##### LED de estado
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Representar visualmente la fase actual. |
+| Entradas | Código de estado escrito por el CPU. |
+| Salidas | Tres señales mutuamente excluyentes para colocación, batalla y fin. |
+| Explicación general | Comparadores combinacionales traducen el código recibido a un LED específico. |
+
+##### Display de 7 segmentos
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Mostrar las victorias acumuladas de ambos jugadores. |
+| Entradas | Reloj, reset y datos BCD escritos por el CPU. |
+| Salidas | Ánodos `AN[3:0]`, segmentos `SEG[6:0]` y punto decimal. |
+| Explicación general | Un contador de refresco selecciona uno de cuatro dígitos por vez y el decodificador BCD genera el patrón de segmentos correspondiente. |
+
+##### Buzzer
+
+| Aspecto | Descripción |
+|---|---|
+| Objetivo | Generar diferentes tonos según el evento del juego. |
+| Entradas | Reloj, reset y código de evento escrito por el CPU. |
+| Salidas | Señal PWM hacia el buzzer. |
+| Explicación general | El decodificador asigna semiperiodo y duración a cada evento. Contadores alternan la salida hasta finalizar el tono.
+
+##### Explicación general del tercer nivel
+
+El sistema completo se coordina mediante el bus de datos mapeado en memoria y un bus dedicado de instrucciones. El CPU obtiene el firmware desde la ROM y ejecuta la lógica del juego usando datos almacenados en RAM. Cuando necesita comunicar o actualizar el estado externo, escribe en las direcciones asignadas a UART, botones, LED, display, buzzer o VGA.
+
+El reloj principal de 100 MHz sincroniza el CPU y los periféricos. El reloj VGA de 25 MHz impulsa la memoria de video y el sincronismo de píxel. Cada periférico entrega únicamente su salida funcional al entorno externo: UART mantiene la comunicación serial, VGA genera la imagen, los botones proporcionan entradas locales y el LED, display y buzzer presentan el estado y los eventos al jugador.
+
+
+**Cuarto nivel**
+
+![Diagrama modular de cuarto nivel](./Imagenes/DN4-Variante-P3.png)
+
+El cuarto nivel desarrolla individualmente los bloques funcionales mostrados en el diagrama de tercer nivel. Cada módulo se describe mediante su objetivo, puertos, relación con otros módulos, funcionamiento y criterio de diseño. Las conexiones corresponden a la jerarquía RTL incluida en `modulos/src`.
+
+##### 4.1.1.1 Módulos del núcleo y control
+
+| Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
+|---|---|---|---|---|
+| `cpu` | `cpu` dentro de `soc_top` | Ejecutar las instrucciones RV32I y administrar los accesos de datos. | `clk_i`, `rst_i`, `ProgInstr_i[31:0]`, `DataIn_i[31:0]` | `ProgAddress_o[31:0]`, `DataAddress_o[31:0]`, `DataOut_o[31:0]`, `DataFunct3_o[2:0]`, `DataWriteEnable_o` |
+| `datapath` | Datapath interno de `cpu` | Procesar operandos, registros, instrucciones y valores de PC. | Instrucción, datos de memoria, señales de control, reloj y reset | Datos, dirección de memoria, banderas `zero` y `less` |
+| `control_unit` | Unidad de control interna de `cpu` | Decodificar la instrucción y generar las señales de control. | `op[6:0]`, `funct3[2:0]`, `funct7[6:0]`, `zero`, `less` | `RegWrite`, `ALUSrc`, `ResultSrc`, `MemWrite`, `ImmSrc`, `ALUControl`, `PCSrc` |
+| `main_decoder` | Submódulo de `control_unit` | Clasificar el tipo de instrucción. | `op[6:0]` | Señales principales de control y `ImmSrc` |
+| `alu_decoder` | Submódulo de `control_unit` | Seleccionar la operación aritmética o lógica. | `op[6:0]`, `funct3[2:0]`, `funct7[6:0]` | `ALUControl[3:0]` |
+| `pc` | Registro dentro del datapath | Mantener la dirección de la instrucción actual. | `clk`, `rst`, `PCnext[31:0]` | `PC[31:0]` |
+| `reg_file` | Banco de registros del datapath | Almacenar 32 registros generales de 32 bits. | `WE3`, `A1[4:0]`, `A2[4:0]`, `A3[4:0]`, `WD3[31:0]`, reloj | `RD1[31:0]`, `RD2[31:0]` |
+| `Extend` | Generador de inmediatos | Construir inmediatos I, S, B, U y J. | `Instr[31:0]`, `ImmSrc[3:0]` | `ImmExt[31:0]` |
+| `ALU` | Unidad aritmético-lógica | Ejecutar operaciones aritméticas, lógicas y de comparación. | `SrcA[31:0]`, `SrcB[31:0]`, `ALUControl[3:0]` | `ALUResult[31:0]`, `zero`, `less` |
+
+| Módulo | Relación con otros módulos | Funcionamiento | Diseño |
+|---|---|---|---|
+| `cpu` | Instancia `datapath` y `control_unit`; utiliza ROM y datos seleccionados por `soc_top`. | Obtiene la instrucción, decodifica, ejecuta y realiza un acceso de datos si corresponde. | Interconexión top; sigue arquitectura uniciclo, sin segmentación. |
+| `datapath` | Recibe control de `control_unit` y datos de memoria. | Lee registros, construye el inmediato, ejecuta la ALU y selecciona el próximo PC. | Multiplexores `mux21/mux41`, registro PC, banco de registros, sumadores y ALU. |
+| `control_unit` | Controla `datapath`, ALU y memoria. | Interpreta `opcode`, `funct3` y `funct7` y genera señales compatibles RV32I. | Implementado mediante tablas de decodificación combinacionales. |
+| `main_decoder` | Instancia dentro de `control_unit`. | Asigna las señales generales según el tipo de instrucción. | Comparadores o tabla de verdad sobre `op`. |
+| `alu_decoder` | Instancia dentro de `control_unit`. | Traduce los campos de la instrucción a una operación de cuatro bits. | Tabla de verdad sobre `op`, `funct3` y `funct7`. |
+| `pc` | Recibe `PCnext` del multiplexor y entrega PC a ROM y sumadores. | Se actualiza en el flanco positivo del reloj. | Registro D de 32 bits con reset a cero. |
+| `reg_file` | Alimenta las entradas de la ALU y recibe `Result`. | Permite dos lecturas simultáneas y una escritura. | Memoria de 32 registros; decodificador de 5 a 32 y `x0 = 0`. |
+| `Extend` | Recibe `ImmSrc` y la instrucción actual. | Extrae los bits del inmediato y aplica extensión requerida. | Concatenación y repetición de bits; multiplexor por formato. |
+| `ALU` | Recibe operandos del datapath y operación del control. | Selecciona el resultado y genera banderas de branch. | Sumador/restador, comparador, desplazador y unidades lógicas. |
+
+##### 4.1.1.2 Memorias e interconexión
+
+| Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
+|---|---|---|---|---|
+| `instr_mem` | Bloque ROM conectado al bus de programa | Suministrar instrucciones al CPU. | `A[31:0]` | `RD[31:0]` |
+| `soc_data_ram` | Bloque RAM del bus de datos | Almacenar tableros y variables. | Dirección, `wdata[31:0]`, WE y `funct3[2:0]` | `rdata[31:0]` |
+| `soc_top` | Bloque superior del SoC | Integrar CPU, memorias y periféricos. | Relojes, reset, UART, VGA y GPIO | Bus de datos, señales físicas y reloj VGA |
+| Mux de lectura | Integrado dentro de `soc_top` | Seleccionar el dato leído por el CPU. | RAM y registros de periféricos | `DataIn_i[31:0]` |
+| Decodificador MMIO | Integrado dentro de `soc_top` | Seleccionar el destino de cada acceso. | `DataAddress_o[31:0]`, WE | `ram_select`, `uart_select`, `gpio_select`, `vga_select`, `display_select`, `led_select`, `buzzer_select` |
+
+| Módulo | Relación con otros módulos | Funcionamiento | Diseño |
+|---|---|---|---|
+| `instr_mem` | Conecta directamente `ProgAddress_o` con `ProgInstr_i`. | Convierte la dirección de byte en índice de palabra mediante `A[11:2]`. | IP BRAM síncrono de 1024 palabras × 32 bits. |
+| `soc_data_ram` | Lee y escribe a través del bus de datos de `soc_top`. | Conserva los tableros J1/J2 y las variables del juego. | RAM síncrona de 1024 palabras × 32 bits. |
+| `soc_top` | Instancia todos los módulos activos del SoC. | Decodifica el rango de dirección y enruta lecturas y escrituras. | Comparadores de dirección, AND con WE y multiplexor de lectura. |
+| Mux de lectura | Recibe resultados de RAM y periféricos. | Entrega al CPU el dato del bloque seleccionado. | Multiplexor combinacional de 32 bits. |
+| Decodificador MMIO | Recibe `DataAddress_o` y `DataWriteEnable_o`. | Activa solamente el periférico o memoria correspondiente. | Comparadores de rango combinacionales. |
+
+##### 4.1.1.3 Periféricos del Jugador 1 y comunicación
+
+| Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
+|---|---|---|---|---|
+| `j1_input` | GPIO de entradas físicas | Entregar botones filtrados al CPU. | `btns_in[6:0]`, reloj, reset, dirección y dato estándar | `{25'b0, btns_debounced[6:0]}` |
+| `synchronizer` | Submódulo de `j1_input` | Evitar metaestabilidad. | Entrada física asíncrona, reloj y reset | Entrada sincronizada |
+| `debouncer` | Submódulo de `j1_input` | Rechazar rebotes mecánicos. | Entrada sincronizada | Estado estable de 1 bit |
+| `uart_top` | Periférico UART | Comunicarse con el Jugador 2. | `rx`, reloj, reset, interfaz estándar | `tx`, registro RX, registros TX y estado |
+| `uart_generador_baudios` | Submódulo de `uart_top` | Generar el tick de 115200 baudios. | `clk_i`, `rst_i` | Tick de reloj serial |
+| `uart_rx` | Submódulo de `uart_top` | Reconstruir bytes recibidos. | `rx`, tick serial | `data_rx[7:0]`, banderas |
+| `uart_tx` | Submódulo de `uart_top` | Transmitir bytes serialmente. | `data_tx[7:0]`, inicio TX, tick serial | `tx`, bandera de ocupado |
+
+| Módulo | Relación | Funcionamiento | Diseño |
+|---|---|---|---|
+| `j1_input` | Recibe señales físicas y entrega el registro al bus MMIO. | Sincroniza y filtra siete entradas antes de exponerlas. | Dos registros por entrada y contadores de 20 bits. |
+| `synchronizer` | Instancia dentro de `j1_input`. | Propaga la entrada entre dos relojes consecutivos. | Dos flip-flops D en cascada. |
+| `debouncer` | Instancia dentro de `j1_input`. | Solo acepta una entrada estable durante `2^20−1` ciclos. | Contador de estabilidad, comparador y multiplexor de estado. |
+| `uart_top` | Conecta el bus de datos con la aplicación de PC. | Administra registros RX, TX y control. | Interfaz MMIO, generador de baudios, FSM RX y FSM TX. |
+| `uart_generador_baudios` | Controla los módulos RX y TX. | Divide el reloj de 100 MHz para sobremuestreo. | Contador divisor de frecuencia. |
+| `uart_rx` | Entrega datos recibidos a `uart_top`. | Detecta inicio, muestrea 8 bits y verifica parada. | Máquina de estados, contador de bits y registro desplazador. |
+| `uart_tx` | Recibe el dato escrito por `uart_top`. | Transmite inicio, byte y parada. | Máquina de estados, contador de tiempo y multiplexor serial. |
+
+##### 4.1.1.4 Periférico VGA
+
+| Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
+|---|---|---|---|---|
+| `vga_periph` | Periférico integrado al bus y al reloj VGA | Mostrar el mapa de tiles en el monitor. | `clk_cpu_i`, `clk_vga_i`, `rst_i`, WE, `addr_i[31:0]`, `wdata_i[31:0]` | `hsync_o`, `vsync_o`, RGB de 12 bits |
+| `tile_map_ram` | Memoria de video doble puerto | Conservar 512 palabras de tiles. | Dirección y dato desde CPU; dirección desde renderer; dos relojes | Código de tile hacia el renderer |
+| `vga_sync` | Generador de temporización | Generar recorridos VGA y sincronismos. | `clk_vga_i`, `rst_i` | Contadores H/V, HSYNC, VSYNC y `video_on` |
+| `tile_renderer` | Traductor píxel–tile | Determinar el color de cada píxel. | Contadores H/V, `video_on`, dato de tile | Dirección de memoria y `rgb_o[11:0]` |
+
+| Módulo | Relación | Funcionamiento | Diseño |
+|---|---|---|---|
+| `vga_periph` | Interconecta memoria de video, sincronismo y renderer. | Alterna escritura del CPU con lectura VGA sin compartir bus interno. | Memoria dual, reloj de 25 MHz y lógica combinacional. |
+| `tile_map_ram` | Escritura desde `soc_top`; lectura desde `tile_renderer`. | Un puerto pertenece al dominio CPU y otro al dominio VGA. | BRAM dual puerto o dual clock RAM. |
+| `vga_sync` | Alimenta al renderer y los pines VGA. | Recorre 800 columnas × 525 líneas para 640×480@60 Hz. | Dos contadores, comparadores y pulsos activos en bajo. |
+| `tile_renderer` | Lee tile map e identifica el píxel visible. | Calcula fila/columna de tile y selecciona el color. | División por 32 y decodificación RGB 4:4:4. |
+
+##### 4.1.1.5 LED, displays y buzzer
+
+| Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
+|---|---|---|---|---|
+| `led_perifico` | Periférico de salida | Registrar la fase del juego. | Bus estándar y `wdata_i[31:0]` | Búsqueda de estado y señal LED |
+| `status_led` | Decodificador de fase | Activar un LED por fase. | Código de estado | Tres LEDs mutuamente excluyentes |
+| `display_7seg` | Periférico de display | Mostrar victorias J1/J2. | Bus estándar y datos BCD | Segments, ánodos y punto decimal |
+| `seven_seg_mux` | Submódulo de display | Multiplexar los cuatro dígitos. | Reloj, reset y cuatro dígitos BCD | `seg[6:0]`, `an[3:0]`, `dp` |
+| `buzzer_perifico` | Periférico de eventos | Registrar el evento escrito por el CPU. | Bus estándar y código `[2:0]` | Código retenido y pulso de evento |
+| `buzzer_driver` | Generador de tono | Convertir eventos en sonidos. | Código de evento, reloj y reset | `buzzer_pwm` |
+
+| Módulo | Relación | Funcionamiento | Diseño |
+|---|---|---|---|
+| `led_perifico` | Recibe datos desde `soc_top`. | Guarda o decodifica el código de fase. | Registro de estado y decodificador. |
+| `status_led` | Conecta la fase a los LED físicos. | Compara el estado con colocación, batalla y fin. | Tres comparadores combinacionales. |
+| `display_7seg` | Recibe el contador desde el firmware. | Presenta los dígitos almacenados. | Registro BCD y contador de refresco. |
+| `seven_seg_mux` | Instancia dentro de `display_7seg`. | Selecciona un dígito por vez y genera segmentos. | Contador módulo 4, mux 4:1 y decoder BCD/7-seg. |
+| `buzzer_perifico` | Recibe el código de evento por MMIO. | Crea un pulso que configura el generador. | Registro de 3 bits y decodificador de evento. |
+| `buzzer_driver` | Recibe semiperiodo y duración. | Alterna el PWM hasta que termina el tono. | Contadores, comparador de semiperiodo y flip-flop toggle. |
 
 #### 4.1.2 Organización de buses
 
@@ -942,7 +1206,7 @@ Sin parámetros documentados.
 
 ##### 4. Criterios de diseño
 
-<img width="280" height="355" alt="Diagrama de tercer nivel de display_7seg" src="https://github.com/user-attachments/assets/1835fe41-f20a-4573-a807-bc4b85c5be0d" />
+![Diagrama de tercer nivel de j1_input](./Imagenes/diag-tercerlvl-1.drawio.png)
 
 *Diagrama de tercer nivel.*
 
@@ -970,8 +1234,8 @@ Interfaz estándar; el código de fase (`game_state`) se escribe en `wdata_i`. L
 
 ##### 4. Criterios de diseño
 
-<img width="928" height="313" alt="Diagrama modular del LED de estado" src="https://github.com/user-attachments/assets/5661608b-f8eb-46cb-b229-93f1d2c96543" />
 
+![Diagrama de tercer nivel de j1_input](./Imagenes/registro_d_datos-1.png)
 - **Objetivo:** indicar con un LED distinto y mutuamente excluyente la fase de la partida: colocación de barcos, batalla o resultado final.
 - **Funcionamiento:** tres comparadores combinacionales evalúan en paralelo si `game_state` coincide con cada uno de los 3 códigos válidos; cada resultado enciende un bit distinto de `led`.
 - **Relación con otros módulos:** el código de fase lo actualiza el programa ensamblador al transitar entre `fase_colocacion`, `fase_batalla` y `fin_partida`.
@@ -1004,8 +1268,11 @@ Sin parámetros documentados. Cada evento carga un semiperiodo y una duración p
 
 ##### 4. Criterios de diseño
 
+<!-- 
 <img width="206" height="332" alt="Diagrama modular del buzzer" src="https://github.com/user-attachments/assets/ae6e7e5a-80b1-4e76-bacc-f09d598040b1" />
 
+ -->
+![Diagrama modular del buzzer](./Imagenes/deco_eventos_buzzer-1.drawio.png)
 - **Objetivo:** generar 5 tonos distintos y perceptibles para los eventos del juego (impacto, fallo, barco hundido, colocación inválida, victoria), disparados por el CPU con una única escritura `sw`.
 - **Funcionamiento:** el decodificador convierte `wdata_i[2:0]` en uno de 5 pulsos de 1 ciclo (`write_enable_i` dura exactamente 1 ciclo por `sw`). Cada pulso carga en `buzzer_driver` el semiperiodo y la duración del evento; un contador de duración cuenta hacia atrás hasta apagar el tono y un contador de ciclos alterna la salida cada vez que alcanza el semiperiodo, generando la onda cuadrada.
 - **Relación con otros módulos:** el código proviene de las subrutinas `procesar_disparo`, `detectar_hundido`, `validar_colocacion` y `verificar_victoria` del programa ensamblador.
