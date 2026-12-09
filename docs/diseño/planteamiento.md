@@ -227,10 +227,12 @@ Bloques principales:
 - Unidad de control, con decodificador principal y decodificador de operaciones de la ALU.
 - Sumadores para PC + 4 y dirección de salto.
 - Multiplexores para selección de operandos, resultado y siguiente valor del PC.
-
+<!-- 
 <img width="380" height="542" alt="Diagrama de segundo nivel del CPU" src="https://github.com/user-attachments/assets/208ba7ae-e309-411c-8611-17e540cbe290" />
+ -->
 
-![Diagrama del Datapath](./Imagenes/Datapath-CPU.png)
+
+![Diagrama del Datapath](./Imagenes/Datapath_CPU.png)
 
 #### 4.2.2 Módulo `cpu` (nivel superior del procesador)
 
@@ -686,7 +688,7 @@ Estructura del sistema de periféricos:
 - **GPIO (botones):** `j1_input`, única entrada local del Jugador 1 (con antirrebote).
 - **VGA:** excepción del bus; se comporta como memoria de video en vez de registros de comando, por eso requiere un campo de dirección más ancho.
 
-<img width="376" height="508" alt="Diagrama de segundo nivel del sistema de periféricos" src="https://github.com/user-attachments/assets/3840d716-8807-48cc-b41a-b2617e46504f" />
+![Diagrama de segundo nivel del sistema de periféricos](Imagenes/Sistema_Perifericos-N2.drawio.png)
 
 *Diagrama de segundo nivel del sistema de periféricos.*
 
@@ -765,7 +767,7 @@ Sin parámetros documentados. El filtro antirrebote requiere `2^20 − 1` ciclos
 
 ##### 4. Criterios de diseño
 
-<img width="360" height="502" alt="Diagrama de tercer nivel de j1_input" src="https://github.com/user-attachments/assets/9596b072-c0ea-4a74-8913-11d606db6f9d" />
+![Diagrama de tercer nivel de j1_input](./Imagenes/botones_n3.drawio.png)
 
 *Diagrama de tercer nivel.*
 
@@ -851,9 +853,7 @@ Sin parámetros documentados. Geometría fija: cuadrícula de 20 × 15 tiles de 
 
 **Diagrama (nivel 3)**
 
-<div align="center">
-<img src="./Imagenes/Diagrama VGA.png" width="500" height="1100">
-</div>
+![Diagrama VGA](./Imagenes/Diagrama%20VGA.png)
 
 **Submódulos**
 
@@ -1012,8 +1012,14 @@ Sin parámetros documentados. Cada evento carga un semiperiodo y una duración p
 
 **Tabla de códigos de evento**
 
-<img width="388" height="294" alt="Tabla de códigos de evento del buzzer" src="https://github.com/user-attachments/assets/e0e6d7e7-c824-4ed6-869b-2cee1ce9e43c" />
-
+| `wdata_i[2:0]` | Evento |
+|---|---|
+| `001` | Impacto |
+| `010` | Fallo |
+| `011` | Barco hundido |
+| `100` | Colocación inválida |
+| `101` | Victoria |
+| `000`, `110`, `111` | Sin efecto |
 ##### 5. Testbench
 
 Previsto: para cada código 1–5, verificar semiperiodo y duración distintos y que la salida se apague al terminar el tono.

@@ -1,0 +1,120 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="SoC RISC-V" id="soc1">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="soc_top" value="&lt;b&gt;soc_top&lt;/b&gt;&lt;br&gt;clk_fpga, system_reset" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="cpu" value="&lt;b&gt;CPU RISC-V&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="580" y="40" width="240" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="ic" value="&lt;b&gt;soc_interconnect&lt;/b&gt;&lt;br&gt;(decodificador de direcciones / bus común)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="480" y="190" width="440" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_cpu_ic" value="DataAddress_o (32)&#xa;data_write (32)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;strokeWidth=2;exitX=0.3;exitY=1;entryX=0.3;entryY=0;" edge="1" parent="1" source="cpu" target="ic">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_ic_cpu" value="rdata_o (32)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;strokeWidth=2;exitX=0.8;exitY=0;entryX=0.8;entryY=1;" edge="1" parent="1" source="ic" target="cpu">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_clk" value="clk_fpga / system_reset (1 bit c/u)&#xa;hacia todos los periféricos" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=classic;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="soc_top" target="ic">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_clk2" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=classic;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="soc_top" target="cpu">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- GPIO / Antirrebote -->
+        <mxCell id="gpio" value="&lt;b&gt;j1_input (Antirrebote)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="360" width="220" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="sync" value="synchronizer&#xa;(7 bits)" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="gpio">
+          <mxGeometry x="30" y="45" width="160" height="45" as="geometry"/>
+        </mxCell>
+        <mxCell id="deb" value="debouncer&#xa;(7 bits)" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="gpio">
+          <mxGeometry x="30" y="125" width="160" height="45" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_sync_deb" value="sync_signal → btn_in (7)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=10;" edge="1" parent="gpio" source="sync" target="deb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- UART -->
+        <mxCell id="uart" value="&lt;b&gt;uart_top&lt;/b&gt;&lt;br&gt;uart_tx / uart_rx&lt;br&gt;Ctrl/Estado: 0x0001_0040&lt;br&gt;TX: 0x0001_0044&lt;br&gt;RX: 0x0001_0048&lt;br&gt;(datos útiles: 8 bits)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="360" width="220" height="190" as="geometry"/>
+        </mxCell>
+
+        <!-- Buzzer -->
+        <mxCell id="buz" value="&lt;b&gt;buzzer_perifico&lt;/b&gt;&lt;br&gt;Dir: 0x0001_0140&lt;br&gt;evento = wdata_i[2:0] (3 bits)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="600" y="360" width="220" height="190" as="geometry"/>
+        </mxCell>
+
+        <!-- Display -->
+        <mxCell id="disp" value="&lt;b&gt;display_7seg&lt;/b&gt;&lt;br&gt;Dir: 0x0001_0130&lt;br&gt;Dígitos BCD (32 bits)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="880" y="360" width="220" height="190" as="geometry"/>
+        </mxCell>
+
+        <!-- LED -->
+        <mxCell id="led" value="&lt;b&gt;led_perifico&lt;/b&gt;&lt;br&gt;Dir: 0x0001_0138&lt;br&gt;datos_reg[1:0] → status_led.game_state (2 bits)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e8088;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="360" width="220" height="190" as="geometry"/>
+        </mxCell>
+
+        <!-- Interconnect -> periféricos -->
+        <mxCell id="e1" value="gpio_write_enable_o (1)&#xa;gpio_addr_o (2)&#xa;data_write (32)&#xa;↕ gpio_read (32)" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=classic;endArrow=classic;fontSize=10;exitX=0.05;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ic" target="gpio">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="uart_write_enable_o (1)&#xa;uart_addr_o (2)&#xa;data_write (32)&#xa;↕ uart_read (32)" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=classic;endArrow=classic;fontSize=10;exitX=0.2;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ic" target="uart">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" value="buzzer_write_enable_o (1)&#xa;buzzer_addr_o (2)&#xa;data_write (32)&#xa;↕ buzzer_read (32)" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=classic;endArrow=classic;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ic" target="buz">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" value="display_write_enable_o (1)&#xa;display_addr_o (2)&#xa;data_write (32)&#xa;↕ display_read (32)" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=classic;endArrow=classic;fontSize=10;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ic" target="disp">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" value="led_write_enable_o (1)&#xa;led_addr_o (2)&#xa;data_write (32)&#xa;↕ led_read (32)" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=classic;endArrow=classic;fontSize=10;exitX=0.95;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ic" target="led">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Externos -->
+        <mxCell id="x_btn" value="Botones físicos&#xa;(confirmación, selección, derecha, izquierda, abajo, arriba, reset)" style="shape=parallelogram;whiteSpace=wrap;html=1;fillColor=#ffffff;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="10" y="650" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="x_pc" value="Aplicación PC" style="shape=parallelogram;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="340" y="650" width="180" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="x_buz" value="Pin buzzer" style="shape=parallelogram;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="620" y="650" width="180" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="x_disp" value="Pines displays 7 segmentos" style="shape=parallelogram;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="900" y="650" width="180" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="x_led" value="LEDs físicos" style="shape=parallelogram;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="650" width="180" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="x1" value="btns_in (7)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="x_btn" target="gpio">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="x2a" value="rx_pin / uart_rx (1)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;exitX=0.25;exitY=0;entryX=0.25;entryY=1;fontSize=10;" edge="1" parent="1" source="x_pc" target="uart">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="x2b" value="tx_pin / uart_tx (1)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;exitX=0.75;exitY=1;entryX=0.75;entryY=1;fontSize=10;" edge="1" parent="1" source="uart" target="x_pc">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="x3" value="buzzer_pwm / buzzer (1)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="buz" target="x_buz">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="x4" value="seg (7), an (4), dp (1)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="disp" target="x_disp">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="x5" value="led (16)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="led" target="x_led">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
