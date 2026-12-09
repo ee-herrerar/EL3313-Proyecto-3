@@ -48,27 +48,11 @@ Lograr el funcionamiento correcto de un videojuego que requiere, además de la c
 
 ---
 
-## 3. Referencias
+## 3. Desarrollo
 
-[1] RISC-V International. *The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture*.
+### 3.1 Arquitectura general del sistema
 
-[2] S. Harris y D. Harris. *Digital Design and Computer Architecture: RISC-V Edition*. Morgan Kaufmann, 2022. ISBN: 978-0-12-820064-3.
-
-[3] VESA. *Estándar de temporización VGA 640×480 @ 60 Hz*.
-
-[4] Documentación de pySerial: https://pyserial.readthedocs.io/
-
-[5] Documentación del periférico UART desarrollado en el Proyecto 2 del curso EL3313.
-
-[6] J. González-Gómez y R. Coto Calderón. *Proyecto 3 — Batalla Naval: juego de dos jugadores sobre un microprocesador RISC-V con periférico VGA*. EL3313 Taller de Diseño Digital, Tecnológico de Costa Rica, II Semestre 2026.
-
----
-
-## 4. Desarrollo
-
-### 4.1 Arquitectura general del sistema
-
-#### 4.1.1 Diagramas por nivel
+#### 3.1.1 Diagramas por nivel
 
 El diseño sigue un enfoque _top-down_: el primer nivel presenta el sistema completo, el segundo nivel separa sus bloques funcionales principales y el tercer nivel describe las conexiones internas y los módulos digitales utilizados.
 
@@ -254,7 +238,7 @@ El reloj principal de 100 MHz sincroniza el CPU y los periféricos. El reloj VGA
 
 El cuarto nivel desarrolla individualmente los bloques funcionales mostrados en el diagrama de tercer nivel. Cada módulo se describe mediante su objetivo, puertos, relación con otros módulos, funcionamiento y criterio de diseño. Las conexiones corresponden a la jerarquía RTL incluida en `modulos/src`.
 
-##### 4.1.1.1 Módulos del núcleo y control
+##### 3.1.1.1 Módulos del núcleo y control
 
 | Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
 |---|---|---|---|---|
@@ -280,7 +264,7 @@ El cuarto nivel desarrolla individualmente los bloques funcionales mostrados en 
 | `Extend` | Recibe `ImmSrc` y la instrucción actual. | Extrae los bits del inmediato y aplica extensión requerida. | Concatenación y repetición de bits; multiplexor por formato. |
 | `ALU` | Recibe operandos del datapath y operación del control. | Selecciona el resultado y genera banderas de branch. | Sumador/restador, comparador, desplazador y unidades lógicas. |
 
-##### 4.1.1.2 Memorias e interconexión
+##### 3.1.1.2 Memorias e interconexión
 
 | Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
 |---|---|---|---|---|
@@ -298,7 +282,7 @@ El cuarto nivel desarrolla individualmente los bloques funcionales mostrados en 
 | Mux de lectura | Recibe resultados de RAM y periféricos. | Entrega al CPU el dato del bloque seleccionado. | Multiplexor combinacional de 32 bits. |
 | Decodificador MMIO | Recibe `DataAddress_o` y `DataWriteEnable_o`. | Activa solamente el periférico o memoria correspondiente. | Comparadores de rango combinacionales. |
 
-##### 4.1.1.3 Periféricos del Jugador 1 y comunicación
+##### 3.1.1.3 Periféricos del Jugador 1 y comunicación
 
 | Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
 |---|---|---|---|---|
@@ -320,7 +304,7 @@ El cuarto nivel desarrolla individualmente los bloques funcionales mostrados en 
 | `uart_rx` | Entrega datos recibidos a `uart_top`. | Detecta inicio, muestrea 8 bits y verifica parada. | Máquina de estados, contador de bits y registro desplazador. |
 | `uart_tx` | Recibe el dato escrito por `uart_top`. | Transmite inicio, byte y parada. | Máquina de estados, contador de tiempo y multiplexor serial. |
 
-##### 4.1.1.4 Periférico VGA
+##### 3.1.1.4 Periférico VGA
 
 | Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
 |---|---|---|---|---|
@@ -336,7 +320,7 @@ El cuarto nivel desarrolla individualmente los bloques funcionales mostrados en 
 | `vga_sync` | Alimenta al renderer y los pines VGA. | Recorre 800 columnas × 525 líneas para 640×480@60 Hz. | Dos contadores, comparadores y pulsos activos en bajo. |
 | `tile_renderer` | Lee tile map e identifica el píxel visible. | Calcula fila/columna de tile y selecciona el color. | División por 32 y decodificación RGB 4:4:4. |
 
-##### 4.1.1.5 LED, displays y buzzer
+##### 3.1.1.5 LED, displays y buzzer
 
 | Módulo | Diagrama modular | Objetivo | Entradas | Salidas |
 |---|---|---|---|---|
@@ -356,7 +340,7 @@ El cuarto nivel desarrolla individualmente los bloques funcionales mostrados en 
 | `buzzer_perifico` | Recibe el código de evento por MMIO. | Crea un pulso que configura el generador. | Registro de 3 bits y decodificador de evento. |
 | `buzzer_driver` | Recibe semiperiodo y duración. | Alterna el PWM hasta que termina el tono. | Contadores, comparador de semiperiodo y flip-flop toggle. |
 
-#### 4.1.2 Organización de buses
+#### 3.1.2 Organización de buses
 
 La arquitectura se organiza alrededor de dos buses de propósito distinto:
 
@@ -400,7 +384,7 @@ flowchart LR
 
 Bajo este esquema, todo el comportamiento específico del juego reside exclusivamente en el programa ensamblador. El hardware es agnóstico a la aplicación: el mismo conjunto de bloques serviría para ejecutar cualquier otro programa rv32i que use los mismos periféricos.
 
-### 4.1.3 Jerarquía de módulos
+### 3.1.3 Jerarquía de módulos
 
 El top `soc_top` instancia el CPU, la ROM, `soc_data_ram`, los periféricos mapeados y el generador PLL del reloj VGA. La ROM permanece conectada directamente a `ProgAddress_o`/`ProgInstr_i`; las lecturas y escrituras de datos pasan por la lógica de interconexión. Las escrituras se habilitan solo en el destino decodificado y las lecturas regresan por el mux de lectura.
 
@@ -472,13 +456,13 @@ soc_top
 - `uart_peripheral` declara una implementación UART alternativa que no se instancia en esta jerarquía (la instancia activa es `uart_top`). Puede conservarse como fuente para su testbench, sin seleccionarla en la síntesis del SoC.
 - `vga_top_dut_board` y `vga_top_dut` son una jerarquía independiente de demostración VGA, no hijos de `soc_top`.
 - `ALUMux`, `MemoryMux`, `PCPlus4` y `SumPCTarget` no se instancian en el datapath actual, que usa `mux21`, `mux41` y `adder`. Se pueden excluir del *fileset* de síntesis, pero deben seguir disponibles en los de simulación que ejecutan sus testbenches.
-- Esta jerarquía describe las instancias RTL; por sí sola no acredita que la síntesis e implementación estén cerradas. `clk_wiz_0` y `batalla_naval_mem` requieren sus IP de Vivado (ver [sección 5.2](#52-configuración-de-vivado-y-constraints)).
+- Esta jerarquía describe las instancias RTL; por sí sola no acredita que la síntesis e implementación estén cerradas. `clk_wiz_0` y `batalla_naval_mem` requieren sus IP de Vivado (ver [sección 4.2](#42-configuración-de-vivado-y-constraints)).
 
 ---
 
-### 4.2 Microprocesador RISC-V
+### 3.2 Microprocesador RISC-V
 
-#### 4.2.1 Arquitectura del procesador
+#### 3.2.1 Arquitectura del procesador
 
 Se utiliza un microprocesador de 32 bits basado en el subconjunto RV32I con arquitectura **uniciclo**: cada instrucción se ejecuta completamente en un único ciclo de reloj. El procesador se divide en dos bloques, el camino de datos (`datapath`) y la unidad de control (`control_unit`); el módulo `cpu` es el nivel superior y los interconecta.
 
@@ -498,7 +482,7 @@ Bloques principales:
 
 ![Diagrama del Datapath](./Imagenes/Datapath_CPU.png)
 
-#### 4.2.2 Módulo `cpu` (nivel superior del procesador)
+#### 3.2.2 Módulo `cpu` (nivel superior del procesador)
 
 ##### 1. Encabezado del módulo
 
@@ -538,13 +522,13 @@ Sin parámetros documentados.
 
 ##### 4. Criterios de diseño
 
-Se elige la estructura uniciclo por familiaridad y simplicidad, lo que libera tiempo para VGA, UART y el programa del juego (ver [sección 7](#7-decisiones-de-diseño-y-justificación)). La separación `datapath`/`control_unit` permite verificar cada bloque de forma aislada. Las memorias locales `u_imem` y `u_dmem` del datapath no se usan en modo SoC.
+Se elige la estructura uniciclo por familiaridad y simplicidad, lo que libera tiempo para VGA, UART y el programa del juego (ver [sección 6](#6-decisiones-de-diseño-y-justificación)). La separación `datapath`/`control_unit` permite verificar cada bloque de forma aislada. Las memorias locales `u_imem` y `u_dmem` del datapath no se usan en modo SoC.
 
 ##### 5. Testbench
 
-Ver [sección 6](#6-plan-de-validación): prueba unitaria del núcleo con un programa que cubre todas las instrucciones soportadas.
+Ver [sección 5](#5-plan-de-validación): prueba unitaria del núcleo con un programa que cubre todas las instrucciones soportadas.
 
-#### 4.2.3 ALU
+#### 3.2.3 ALU
 
 ##### 1. Encabezado del módulo
 
@@ -576,15 +560,15 @@ Sin parámetros documentados.
 
 ##### 4. Criterios de diseño
 
-La ALU realiza las operaciones aritméticas, lógicas, de comparación y de desplazamiento requeridas por el conjunto de instrucciones. Genera `zero` y `less`, que la unidad de control usa para evaluar las condiciones de los saltos (ver [Lógica de branch](#424-lógica-de-branch)).
+La ALU realiza las operaciones aritméticas, lógicas, de comparación y de desplazamiento requeridas por el conjunto de instrucciones. Genera `zero` y `less`, que la unidad de control usa para evaluar las condiciones de los saltos (ver [Lógica de branch](#324-lógica-de-branch)).
 
 ![Diagrama del ALU](./Imagenes/ALU.png)
 
 ##### 5. Testbench
 
-Cubierto por el testbench del núcleo (sección 6). Casos de borde: resultado cero, comparación con signo con valores negativos, desplazamientos aritméticos.
+Cubierto por el testbench del núcleo (sección 5). Casos de borde: resultado cero, comparación con signo con valores negativos, desplazamientos aritméticos.
 
-#### 4.2.4 Lógica de branch
+#### 3.2.4 Lógica de branch
 
 En el procesador actual la comparación para las instrucciones de salto condicional **no es un módulo independiente**: se distribuye entre la ALU y la unidad de control.
 
@@ -606,7 +590,7 @@ Ambas señales se envían a `control_unit`, donde se combinan con las señales q
 | `BranchGE` | `main_decoder` | 1 bit | Identifica una instrucción `BGE`. |
 | `PCSrc` | `control_unit` | 2 bits | Selecciona la fuente del siguiente valor del PC. |
 
-#### 4.2.5 Banco de registros (`reg_file`)
+#### 3.2.5 Banco de registros (`reg_file`)
 
 ##### 1. Encabezado del módulo
 
@@ -653,7 +637,7 @@ Dos lecturas simultáneas y una escritura. Las direcciones se obtienen directame
 
 Cubierto por el testbench del núcleo. Caso de borde: escritura sobre `x0`.
 
-#### 4.2.6 Generador de inmediatos (`Extend`)
+#### 3.2.6 Generador de inmediatos (`Extend`)
 
 ##### 1. Encabezado del módulo
 
@@ -687,7 +671,7 @@ Según el tipo de instrucción, los bits del inmediato están en posiciones dist
 
 Cubierto por el testbench del núcleo (un caso por formato de inmediato).
 
-#### 4.2.7 Unidad de control (`control_unit`)
+#### 3.2.7 Unidad de control (`control_unit`)
 
 ##### 1. Encabezado del módulo
 
@@ -731,7 +715,7 @@ Sin parámetros documentados. Instancia `main_decoder` (`md`) y `alu_decoder` (`
 
 ##### 4. Criterios de diseño
 
-Decodifica la instrucción en ejecución y genera las señales de control del `datapath`. El `main_decoder` clasifica la instrucción por `opcode` y el `alu_decoder` determina la operación de la ALU a partir de `funct3`/`funct7`. La resolución de saltos combina `zero`/`less` con las señales de branch (ver [4.2.4](#424-lógica-de-branch)).
+Decodifica la instrucción en ejecución y genera las señales de control del `datapath`. El `main_decoder` clasifica la instrucción por `opcode` y el `alu_decoder` determina la operación de la ALU a partir de `funct3`/`funct7`. La resolución de saltos combina `zero`/`less` con las señales de branch (ver [3.2.4](#324-lógica-de-branch)).
 
 ![Diagrama del Unidad Control](./Imagenes/UnidadControl.png)
 
@@ -739,7 +723,7 @@ Decodifica la instrucción en ejecución y genera las señales de control del `d
 
 Cubierto por el testbench del núcleo, verificando las salidas de control para cada instrucción soportada.
 
-#### 4.2.8 Contador de programa (`pc`)
+#### 3.2.8 Contador de programa (`pc`)
 
 ##### 1. Encabezado del módulo
 
@@ -775,7 +759,7 @@ El PC se actualiza en cada flanco positivo de `clk` con `PCnext`. Con `rst` acti
 
 Cubierto por el testbench del núcleo (reset y avance secuencial).
 
-#### 4.2.9 Instrucciones soportadas
+#### 3.2.9 Instrucciones soportadas
 
 El enunciado exige como base: `lw`, `sw`, `sll`, `slli`, `srl`, `srli`, `sra`, `srai`, `add`, `and`, `xor`, `or`, `sub`, `addi`, `andi`, `xori`, `ori`, `beq`, `bne`, `blt`, `bge`, `slt`, `slti`, `sltu`, `sltui`, `jal`, `jalr`. Estado actual:
 
@@ -793,13 +777,13 @@ El enunciado exige como base: `lw`, `sw`, `sll`, `slli`, `srl`, `srli`, `sra`, `
 | `lui` | El generador de inmediatos y la ALU contemplan la operación, pero falta decodificarla en `alu_decoder`. |
 | `sltu`, `sltiu` | La ALU contempla la comparación sin signo, pero falta decodificarlas en `alu_decoder`. |
 
-> `lw`, `sw`, `jalr`, `sltu` y `sltiu` están en la lista base del enunciado; son prioridad de cierre (ver [sección 8](#8-estado-actual-riesgos-y-trabajo-pendiente)).
+> `lw`, `sw`, `jalr`, `sltu` y `sltiu` están en la lista base del enunciado; son prioridad de cierre (ver [sección 7](#7-estado-actual-riesgos-y-trabajo-pendiente)).
 
 ---
 
-### 4.3 Subsistema de memoria
+### 3.3 Subsistema de memoria
 
-#### 4.3.1 ROM de programa (`instr_mem`)
+#### 3.3.1 ROM de programa (`instr_mem`)
 
 ##### 1. Encabezado del módulo
 
@@ -835,7 +819,7 @@ En el SoC, `instr_mem` instancia el IP `batalla_naval_mem`, configurado como ROM
 
 Verificada de forma indirecta con el testbench del núcleo (programa de prueba cargado en ROM simulada).
 
-#### 4.3.2 RAM de datos (`soc_data_ram` y `data_mem`)
+#### 3.3.2 RAM de datos (`soc_data_ram` y `data_mem`)
 
 ##### 1. Encabezado del módulo
 
@@ -874,9 +858,9 @@ Ambas memorias contemplan lectura y escritura de byte, media palabra y palabra:
 
 ##### 5. Testbench
 
-Prueba de integración *Core + ROM + RAM* (sección 6): `lw`/`sw` sobre distintas direcciones.
+Prueba de integración *Core + ROM + RAM* (sección 5): `lw`/`sw` sobre distintas direcciones.
 
-#### 4.3.3 Organización de datos en RAM
+#### 3.3.3 Organización de datos en RAM
 
 La RAM almacena los tableros de ambos jugadores y las variables de control. Cada jugador tiene un tablero de 8 × 8 casillas, una palabra de 32 bits por casilla, almacenadas por filas.
 
@@ -907,9 +891,9 @@ La subrutina `acierto` marca un impacto sumando 4 al valor almacenado de un barc
 
 ---
 
-### 4.4 Interconexión y mapa de memoria
+### 3.4 Interconexión y mapa de memoria
 
-#### 4.4.1 Bus del sistema
+#### 3.4.1 Bus del sistema
 
 El bus de datos se compone de las señales que `cpu` intercambia con la lógica de interconexión de `soc_top` durante los accesos a memoria (`lb`, `lh`, `lw`, `lbu`, `lhu`, `sb`, `sh`, `sw`):
 
@@ -919,13 +903,13 @@ El bus de datos se compone de las señales que `cpu` intercambia con la lógica 
 - **`DataFunct3_o[2:0]`**: tamaño y tipo de acceso a memoria.
 - **`DataWriteEnable_o`**: indica una escritura; `soc_top` la combina con la selección de dirección para generar las habilitaciones locales.
 
-#### 4.4.2 Decodificación de direcciones
+#### 3.4.2 Decodificación de direcciones
 
 La lógica de `soc_top` compara `DataAddress_o` con rangos fijos y genera `ram_select`, `uart_select`, `gpio_select`, `display_select`, `led_select`, `buzzer_select` y `vga_select`. Cada selección se combina con `DataWriteEnable_o` para generar la habilitación de escritura local. La ROM queda fuera de esta decodificación y se accede por el bus dedicado de programa.
 
 Para la lectura, un multiplexor combinacional en `soc_top` selecciona entre la RAM y los periféricos con registro de lectura y entrega el resultado como `DataIn_i`. Si no se selecciona un destino con lectura, entrega `32'b0`. El VGA **no** participa en el mux de lectura (es solo de escritura desde el CPU).
 
-#### 4.4.3 Mapa de memoria
+#### 3.4.3 Mapa de memoria
 
 | Dispositivo | Dirección / rango |
 |---|---|
@@ -940,9 +924,9 @@ Para la lectura, un multiplexor combinacional en `soc_top` selecciona entre la R
 
 ---
 
-### 4.5 Periféricos
+### 3.5 Periféricos
 
-#### 4.5.1 Visión general e interfaz estándar
+#### 3.5.1 Visión general e interfaz estándar
 
 Estructura del sistema de periféricos:
 
@@ -969,7 +953,7 @@ Estructura del sistema de periféricos:
 
 El VGA conserva `clk_i`, `rst_i`, `write_enable_i`, `wdata_i` y `rdata_o`, pero usa una dirección más ancha y dos relojes (CPU y píxel).
 
-#### 4.5.2 Entradas del Jugador 1 (`j1_input`)
+#### 3.5.2 Entradas del Jugador 1 (`j1_input`)
 
 ##### 1. Encabezado del módulo
 
@@ -1044,7 +1028,7 @@ Sin parámetros documentados. El filtro antirrebote requiere `2^20 − 1` ciclos
 
 Previsto: verificación de rebotes cortos (rechazados) y de pulsaciones estables (aceptadas) con tiempos escalados, y lectura del registro por la interfaz estándar.
 
-#### 4.5.3 UART (`uart_top`)
+#### 3.5.3 UART (`uart_top`)
 
 ##### 1. Encabezado del módulo
 
@@ -1056,7 +1040,7 @@ Valores por defecto de `uart_top`: reloj de 100 MHz, 115200 baudios, 8 bits de d
 
 ##### 3. Entradas y salidas
 
-Interfaz estándar de la [sección 4.5.1](#451-visión-general-e-interfaz-estándar) más los pines seriales. Registros:
+Interfaz estándar de la [sección 3.5.1](#351-visión-general-e-interfaz-estándar) más los pines seriales. Registros:
 
 | Offset | Dirección | Registro |
 |---|---|---|
@@ -1068,13 +1052,13 @@ Interfaz estándar de la [sección 4.5.1](#451-visión-general-e-interfaz-están
 
 - **Objetivo:** único canal de interacción del Jugador 2: recibe colocación de barcos y disparos y notifica cada evento relevante (aceptación/rechazo de colocación, cambio de turno, resultado de disparos y fin de partida).
 - **Módulos internos:** `uart_generador_baudios`, `uart_tx`, `uart_rx` e interfaz/registros (`uart_top`). El generador deriva el tick de sobremuestreo desde el reloj de sistema.
-- El periférico actual **no expone una bandera de overrun** (ver [sección 8](#8-estado-actual-riesgos-y-trabajo-pendiente)).
+- El periférico actual **no expone una bandera de overrun** (ver [sección 7](#7-estado-actual-riesgos-y-trabajo-pendiente)).
 
 ##### 5. Testbench
 
 Previsto (`tb_uart`): transmisión y recepción de una trama completa a 115200 baudios con temporización bit a bit y banderas de estado, incluyendo un byte corrupto.
 
-#### 4.5.4 VGA (`vga_periph`)
+#### 3.5.4 VGA (`vga_periph`)
 
 ##### 1. Encabezado del módulo
 
@@ -1170,7 +1154,7 @@ Los bits [7:3] y [31:8] quedan reservados para uso del equipo (por ejemplo, cód
 
 Previsto (`tb_vga_periph`): una escritura `sw` a la memoria de video se refleja en el color leído por el puerto de video, y `vga_sync` genera `hsync`/`vsync` con la temporización 640×480@60 Hz.
 
-#### 4.5.5 Displays de 7 segmentos (`display_7seg`, `seven_seg_mux`)
+#### 3.5.5 Displays de 7 segmentos (`display_7seg`, `seven_seg_mux`)
 
 ##### 1. Encabezado del módulo
 
@@ -1219,11 +1203,11 @@ Sin parámetros documentados.
 
 Previsto: escritura de un valor BCD, verificación del patrón de segmentos por dígito y de la secuencia de ánodos.
 
-#### 4.5.6 LED de estado (`led_perifico`, `status_led`)
+#### 3.5.6 LED de estado (`led_perifico`, `status_led`)
 
 ##### 1. Encabezado del módulo
 
-Interfaz estándar de la [sección 4.5.1](#451-visión-general-e-interfaz-estándar) más la salida física `led`.
+Interfaz estándar de la [sección 3.5.1](#351-visión-general-e-interfaz-estándar) más la salida física `led`.
 
 ##### 2. Parámetros
 
@@ -1245,11 +1229,11 @@ Interfaz estándar; el código de fase (`game_state`) se escribe en `wdata_i`. L
 
 Previsto: para cada código válido, solo el bit correspondiente se activa; un código inválido no enciende ninguno.
 
-#### 4.5.7 Buzzer (`buzzer_perifico`, `buzzer_driver`)
+#### 3.5.7 Buzzer (`buzzer_perifico`, `buzzer_driver`)
 
 ##### 1. Encabezado del módulo
 
-Interfaz estándar de la [sección 4.5.1](#451-visión-general-e-interfaz-estándar) más la salida `buzzer_pwm`.
+Interfaz estándar de la [sección 3.5.1](#351-visión-general-e-interfaz-estándar) más la salida `buzzer_pwm`.
 
 ##### 2. Parámetros
 
@@ -1294,7 +1278,7 @@ Previsto: para cada código 1–5, verificar semiperiodo y duración distintos y
 
 ---
 
-### 4.6 Sistema de reloj
+### 3.6 Sistema de reloj
 
 | Reloj | Frecuencia | Origen | Uso |
 |---|---:|---|---|
@@ -1306,9 +1290,9 @@ La integración de `soc_top` usa el Clocking Wizard `clk_wiz_0`: recibe `clk_in1
 
 ---
 
-### 4.7 Programa en ensamblador
+### 3.7 Programa en ensamblador
 
-#### 4.7.1 Organización general
+#### 3.7.1 Organización general
 
 El programa implementa la lógica completa del juego: colocación de barcos, turnos, disparos, detección de impactos, barcos hundidos y condición de victoria. Flujo principal:
 
@@ -1326,7 +1310,7 @@ El programa implementa la lógica completa del juego: colocación de barcos, tur
 
 Diagrama de flujo completo en `docs/diseño/Imagenes` (pestaña "Flujo programa principal" de `Proyecto3_BatallaNaval_Diagramas.drawio`). El diagrama de estados del control principal está en el [Apéndice A](#apéndice-a-diagrama-de-estados-del-control-principal).
 
-#### 4.7.2 Subrutinas propuestas
+#### 3.7.2 Subrutinas propuestas
 
 | Subrutina | Función |
 |---|---|
@@ -1348,9 +1332,9 @@ Diagrama de flujo completo en `docs/diseño/Imagenes` (pestaña "Flujo programa 
 
 ---
 
-### 4.8 Protocolo de comunicación UART
+### 3.8 Protocolo de comunicación UART
 
-#### 4.8.1 Formato de trama
+#### 3.8.1 Formato de trama
 
 `STX(0x02) CMD(1B) LEN(1B) PAYLOAD(LEN bytes) CHK(1B) ETX(0x03)`
 
@@ -1365,14 +1349,14 @@ Diagrama de flujo completo en `docs/diseño/Imagenes` (pestaña "Flujo programa 
 
 Cualquier byte recibido que no complete una trama válida (delimitadores correctos y `CHK` verificado) se descarta sin afectar la partida en curso.
 
-#### 4.8.2 PC → FPGA
+#### 3.8.2 PC → FPGA
 
 | CMD | Mensaje | PAYLOAD |
 |---|---|---|
 | `0x01` | Colocación de barco | `id_barco(1B, 0–2)`, `fila(1B, 0–7)`, `columna(1B, 0–7)`, `orientación(1B: 0=horizontal, 1=vertical)` |
 | `0x02` | Disparo | `fila(1B, 0–7)`, `columna(1B, 0–7)` |
 
-#### 4.8.3 FPGA → PC
+#### 3.8.3 FPGA → PC
 
 | CMD | Mensaje | PAYLOAD |
 |---|---|---|
@@ -1385,7 +1369,7 @@ Cualquier byte recibido que no complete una trama válida (delimitadores correct
 | `0x86` | Disparo recibido (del Jugador 1 sobre el tablero del Jugador 2) | `fila(1B)`, `columna(1B)`, `resultado(1B)` |
 | `0x87` | Fin de partida | `ganador(1B: 0=J1, 1=J2)`, `disparos_totales(2B, MSB primero)`, `barcos_hundidos_j1(1B)`, `barcos_hundidos_j2(1B)` |
 
-#### 4.8.4 Ejemplo de trama
+#### 3.8.4 Ejemplo de trama
 
 Colocación del barco 0 en fila 2, columna 3, horizontal:
 
@@ -1397,7 +1381,7 @@ Colocación del barco 0 en fila 2, columna 3, horizontal:
 
 ---
 
-### 4.9 Aplicación de PC (Jugador 2)
+### 3.9 Aplicación de PC (Jugador 2)
 
 La aplicación vive en `pc_app/battleship_uart.py`; el codec compartido está en `pc_app/uart_protocol.py`. `vga_interactive.py` se conserva como herramienta separada para probar el mapa de tiles y no participa en el juego por UART.
 
@@ -1425,9 +1409,9 @@ Diagrama de flujo de la aplicación en `docs/diseño/Imagenes` (pestaña "Flujo 
 
 ---
 
-## 5. Estrategia de implementación
+## 4. Estrategia de implementación
 
-### 5.1 Organización del RTL
+### 4.1 Organización del RTL
 
 El RTL se organiza en cuatro grupos:
 
@@ -1438,7 +1422,7 @@ El RTL se organiza en cuatro grupos:
 
 El programa de juego se almacena en `modulos/src/cpu/program.hex` (y `modulos/ensamblador/batalla_naval.coe` para el IP de la ROM). La aplicación de PC y el firmware ensamblador se mantienen fuera de `modulos/src`.
 
-### 5.2 Configuración de Vivado y constraints
+### 4.2 Configuración de Vivado y constraints
 
 La configuración se separa por *top-level*, y los XDC de cada top no deben combinarse:
 
@@ -1450,13 +1434,13 @@ La configuración se separa por *top-level*, y los XDC de cada top no deben comb
 - `uart_top` es un periférico instanciado por `soc_top`, no un top de placa; `uart_peripheral` no forma parte de la jerarquía activa.
 - `ConstraintsTop.xdc` asigna los pines de la Basys 3 y declara el reloj primario de 100 MHz. El resumen de selección y el mapa de controles están en `constraints/README.md`.
 - Para sintetizar el SoC, configurar `clk_wiz_0` con entrada `clk_in1` de 100 MHz y salidas `clk_fpga` de 100 MHz y `clk_vga` de 25 MHz, y disponer del IP `batalla_naval_mem`.
-- El repositorio no incluye un `.xpr` ni las configuraciones de esos IP, por lo que la jerarquía RTL no basta para reproducir la implementación desde cero (ver [sección 8](#8-estado-actual-riesgos-y-trabajo-pendiente)).
+- El repositorio no incluye un `.xpr` ni las configuraciones de esos IP, por lo que la jerarquía RTL no basta para reproducir la implementación desde cero (ver [sección 7](#7-estado-actual-riesgos-y-trabajo-pendiente)).
 
 ---
 
-## 6. Plan de validación
+## 5. Plan de validación
 
-### 6.1 Pruebas unitarias
+### 5.1 Pruebas unitarias
 
 | Testbench | Módulo bajo prueba | Criterio de verificación |
 |---|---|---|
@@ -1469,14 +1453,14 @@ La configuración se separa por *top-level*, y los XDC de cada top no deben comb
 
 > Los nombres de testbench son propuestos y deben alinearse con los archivos reales del repositorio. Los módulos se nombran según la jerarquía RTL activa (`cpu`, `uart_top`, `soc_top`).
 
-### 6.2 Pruebas de integración
+### 5.2 Pruebas de integración
 
 - **Core + ROM + RAM:** programa que ejercita `lw`/`sw` sobre distintas direcciones de RAM, verificando el acceso a memoria a través de los dos buses independientes.
 - **Core + decodificación de `soc_top`:** verifica que escrituras/lecturas a direcciones de periféricos simulados (registros ficticios) se decodifiquen correctamente y no interfieran con los accesos a RAM.
-- **Core + periféricos:** se sustituyen los registros ficticios por los periféricos reales (UART, GPIO, display, LED, buzzer, VGA) uno a la vez, verificando que cada registro responda según la [sección 4.5](#45-periféricos).
+- **Core + periféricos:** se sustituyen los registros ficticios por los periféricos reales (UART, GPIO, display, LED, buzzer, VGA) uno a la vez, verificando que cada registro responda según la [sección 3.5](#35-periféricos).
 - **Sistema completo:** se ejecuta un fragmento representativo del programa (colocación de un barco + un disparo), comparando el estado final de RAM, VGA y salidas físicas contra los valores esperados, a nivel post-implementación temporizado.
 
-### 6.3 Pruebas autoverificables
+### 5.3 Pruebas autoverificables
 
 Cada testbench define un vector de valores esperados calculado independientemente del RTL (a mano o con un modelo de referencia en software), ejecuta la simulación y compara las señales observadas mediante aserciones (`assert`). Al final imprime un contador de aciertos y fallos y un mensaje `TEST PASSED` o `TEST FAILED`, sin requerir inspección manual de formas de onda. Un testbench se aprueba únicamente si reporta cero fallos, incluyendo condiciones de borde, por ejemplo:
 
@@ -1484,13 +1468,13 @@ Cada testbench define un vector de valores esperados calculado independientement
 - colocación de un barco justo en el borde del tablero;
 - recepción de un byte corrupto en la UART.
 
-### 6.4 Pruebas en tarjeta
+### 5.4 Pruebas en tarjeta
 
 Comprobaciones previstas en FPGA, sin presentar como medidos resultados que aún no se han obtenido: imagen VGA estable, respuesta de botones sin rebotes, comunicación bidireccional con la aplicación de PC, tonos del buzzer, displays y LED de estado, y una partida completa entre ambos jugadores.
 
 ---
 
-## 7. Decisiones de diseño y justificación
+## 6. Decisiones de diseño y justificación
 
 - **Procesador uniciclo.** Se selecciona por familiaridad y simplicidad de implementación, lo que permite dedicar más tiempo a las demás partes del proyecto.
 - **Organización de la RAM.** Los estados de casilla están ordenados de forma ascendente y la posición de cada casilla coincide con su índice, lo que facilita la lectura y comprensión.
@@ -1503,7 +1487,7 @@ Comprobaciones previstas en FPGA, sin presentar como medidos resultados que aún
 
 ---
 
-## 8. Estado actual, riesgos y trabajo pendiente
+## 7. Estado actual, riesgos y trabajo pendiente
 
 | Tema | Estado / acción |
 |---|---|
@@ -1518,7 +1502,7 @@ Comprobaciones previstas en FPGA, sin presentar como medidos resultados que aún
 
 ---
 
-## 9. Apéndices
+## 8. Apéndices
 
 ### Apéndice A: Diagrama de estados del control principal
 
@@ -1565,7 +1549,9 @@ stateDiagram-v2
 | Buzzer | Código de evento (`[2:0]`, 1–5) | `0x0001_0140` | W (eco en R) |
 | VGA | Mapa de tiles (una palabra por casilla) | `0x0001_1000`–`0x0001_17FF` | W |
 
-## Referencias
+---
+
+## 9. Referencias
 
 [1] RISC-V International. *The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture*.
 
@@ -1578,4 +1564,3 @@ stateDiagram-v2
 [5] Documentación del periférico UART desarrollado en el Proyecto 2 del curso EL3313.
 
 [6] J. González-Gómez y R. Coto Calderón. *Proyecto 3 — Batalla Naval: juego de dos jugadores sobre un microprocesador RISC-V con periférico VGA*. EL3313 Taller de Diseño Digital, Tecnológico de Costa Rica, II Semestre 2026.
-
