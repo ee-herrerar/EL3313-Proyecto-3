@@ -400,7 +400,7 @@ flowchart LR
 
 Bajo este esquema, todo el comportamiento específico del juego reside exclusivamente en el programa ensamblador. El hardware es agnóstico a la aplicación: el mismo conjunto de bloques serviría para ejecutar cualquier otro programa rv32i que use los mismos periféricos.
 
-#### 4.1.3 Jerarquía de módulos
+### 4.1.3 Jerarquía de módulos
 
 El top `soc_top` instancia el CPU, la ROM, `soc_data_ram`, los periféricos mapeados y el generador PLL del reloj VGA. La ROM permanece conectada directamente a `ProgAddress_o`/`ProgInstr_i`; las lecturas y escrituras de datos pasan por la lógica de interconexión. Las escrituras se habilitan solo en el destino decodificado y las lecturas regresan por el mux de lectura.
 
@@ -1208,7 +1208,8 @@ Sin parámetros documentados.
 
 ![Diagrama de tercer nivel de j1_input](./Imagenes/diag-tercerlvl-1.drawio.png)
 
-*Diagrama de tercer nivel.*
+
+*Diagrama de cuarto nivel.*
 
 - **Objetivo:** mostrar en los 4 displays de la Basys3 el contador acumulado de partidas ganadas por cada jugador (2 dígitos por jugador, 00–99), multiplexando en el tiempo. Los dos dígitos de la izquierda son del Jugador 1 y los dos de la derecha del Jugador 2.
 - **Funcionamiento:** un contador de refresco genera un pulso de habilitación periódico que avanza un contador módulo 4; este selecciona, mediante un mux 4:1, cuál de los 4 dígitos BCD mostrar y activa la línea de ánodo correspondiente. El decodificador BCD→7 segmentos traduce el dígito activo al patrón de segmentos.
@@ -1563,3 +1564,18 @@ stateDiagram-v2
 | LED de estado | Código de fase | `0x0001_0138` | W |
 | Buzzer | Código de evento (`[2:0]`, 1–5) | `0x0001_0140` | W (eco en R) |
 | VGA | Mapa de tiles (una palabra por casilla) | `0x0001_1000`–`0x0001_17FF` | W |
+
+## Referencias
+
+[1] RISC-V International. *The RISC-V Instruction Set Manual, Volume I: Unprivileged Architecture*.
+
+[2] S. Harris y D. Harris. *Digital Design and Computer Architecture: RISC-V Edition*. Morgan Kaufmann, 2022. ISBN: 978-0-12-820064-3.
+
+[3] VESA. *Estándar de temporización VGA 640×480 @ 60 Hz*.
+
+[4] Documentación de pySerial: https://pyserial.readthedocs.io/
+
+[5] Documentación del periférico UART desarrollado en el Proyecto 2 del curso EL3313.
+
+[6] J. González-Gómez y R. Coto Calderón. *Proyecto 3 — Batalla Naval: juego de dos jugadores sobre un microprocesador RISC-V con periférico VGA*. EL3313 Taller de Diseño Digital, Tecnológico de Costa Rica, II Semestre 2026.
+
